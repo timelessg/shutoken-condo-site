@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>首都圈 2022–2026年 150–200户新筑公寓管理费、修缮金与房价数据看板</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .pref-btn.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    th.sortable:hover {
+      background-color: #e2e8f0;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Header -->
+    <header class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-2">
+            <span>首都圈（东京都・神奈川县・埼玉县・千叶县）</span>
+            <span>•</span>
+            <span>数据截止 2026年12月</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            首都圈 2022–2026年 150–200户新筑公寓管理费、修缮金与房价全览
+          </h1>
+          <p class="text-sm text-slate-600 mt-1">
+            汇总核实共 <span class="font-semibold text-slate-900">75个</span> 真实楼盘（76条记录，含ライオンズ南千住グランプレイス改定前后两条对照；核心 2022–2026竣工且150–200户 <span class="font-semibold text-slate-900">58条</span>，另含2027–2028预计竣工已公开费用11个及145–205户邻近参考7个），含开盘价格带、开盘/市售每平米均价及东京Kantei・REINS官方基准。
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            导出当前CSV
+          </button>
+          <button id="btnResetFilters" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+            重置筛选
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="flex flex-wrap gap-2 mt-5 pt-4 border-t border-slate-100">
+        <button type="button" data-tab="overview" class="tab-btn active px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 transition">
+          多维图表分析
+        </button>
+        <button type="button" data-tab="ranking" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          全楼盘单价排行图
+        </button>
+        <button type="button" data-tab="table" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          完整明细数据表 (<span id="tabTableCount">58</span>)
+        </button>
+        <button type="button" data-tab="benchmarks" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          官方市场基准 (Kantei / REINS)
+        </button>
+      </div>
+    </header>
+
+    <!-- Filter Controls -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Prefecture Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="都县筛选">
+          <span class="text-xs font-semibold text-slate-500 mr-1">区域:</span>
+          <button type="button" data-pref="ALL" class="pref-btn active px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 transition">全部首都圈</button>
+          <button type="button" data-pref="東京都" class="pref-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">东京都</button>
+          <button type="button" data-pref="神奈川県" class="pref-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">神奈川县</button>
+          <button type="button" data-pref="埼玉県" class="pref-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">埼玉县</button>
+          <button type="button" data-pref="千葉県" class="pref-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">千叶县</button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative w-full lg:w-72">
+          <input id="searchInput" type="text" placeholder="搜索楼盘名、塔楼/板楼、公区设施或区域..." class="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100">
+        <div>
+          <label for="scopeSelect" class="block text-xs font-semibold text-slate-500 mb-1">样本范围</label>
+          <select id="scopeSelect" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="core">核心样本 (2022–2026竣工・150–200户)</option>
+            <option value="all">全部样本 (含2027–28预计及145–205户)</option>
+          </select>
+        </div>
+        <div>
+          <label for="yearSelect" class="block text-xs font-semibold text-slate-500 mb-1">竣工年份</label>
+          <select id="yearSelect" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">全部年份</option>
+            <option value="2022">2022年</option>
+            <option value="2023">2023年</option>
+            <option value="2024">2024年</option>
+            <option value="2025">2025年</option>
+            <option value="2026">2026年</option>
+            <option value="2027+">2027–2028年预计</option>
+          </select>
+        </div>
+        <div>
+          <label for="typeSelect" class="block text-xs font-semibold text-slate-500 mb-1">公寓类型</label>
+          <select id="typeSelect" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">全部类型 (板楼 + 塔楼)</option>
+            <option value="slab">仅板楼 (&lt;20层)</option>
+            <option value="tower">仅塔楼 (≥20层タワマン)</option>
+          </select>
+        </div>
+        <div>
+          <label for="amenitySelect" class="block text-xs font-semibold text-slate-500 mb-1">公区豪华度</label>
+          <select id="amenitySelect" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">全部评分 (1.5–5.0分)</option>
+            <option value="high">高配 / 顶配 (4.0–5.0分)</option>
+            <option value="mid">中上充实型 (3.0–3.5分)</option>
+            <option value="low">标准 / 极简 (≤2.5分)</option>
+          </select>
+        </div>
+        <div class="flex flex-col justify-end gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="aggSelect" class="text-xs font-semibold text-slate-500">图表统计口径:</label>
+            <select id="aggSelect" class="text-xs border border-slate-300 rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="median">中位数 (推荐)</option>
+              <option value="mean">算术平均值</option>
+            </select>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+            <input id="excludeOutliers" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            <span>排除极端特例 (自由之丘1535円 / 老人公寓799円)</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards (5 Cards) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">当前筛选样本数</div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiCount" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-slate-500">个楼盘</span>
+        </div>
+        <div id="kpiBreakdown" class="mt-1.5 text-[11px] text-slate-500">东京 - / 神奈川 - / 埼玉 - / 千叶 -</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-blue-600 uppercase tracking-wide">管理费㎡单价</span>
+          <span id="kpiAggBadge1" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">中位数</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1">
+          <span id="kpiMgmt" class="text-2xl sm:text-3xl font-bold text-slate-900">-</span>
+          <span class="text-xs text-slate-500">円/㎡</span>
+        </div>
+        <div id="kpiMgmtSub" class="mt-1.5 text-[11px] text-slate-500">70㎡折算: - 円/月</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-emerald-600 uppercase tracking-wide">修缮积立金㎡单价</span>
+          <span id="kpiAggBadge2" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">中位数</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1">
+          <span id="kpiRepair" class="text-2xl sm:text-3xl font-bold text-slate-900">-</span>
+          <span class="text-xs text-slate-500">円/㎡</span>
+        </div>
+        <div id="kpiRepairSub" class="mt-1.5 text-[11px] text-slate-500">70㎡折算: - 円/月</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-indigo-600 uppercase tracking-wide">维持费合计单价</span>
+          <span id="kpiAggBadge3" class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">中位数</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1">
+          <span id="kpiTotal" class="text-2xl sm:text-3xl font-bold text-slate-900">-</span>
+          <span class="text-xs text-slate-500">円/㎡</span>
+        </div>
+        <div id="kpiTotalSub" class="mt-1.5 text-[11px] text-slate-500">70㎡折算: - 円/月</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-amber-600 uppercase tracking-wide">市售每平米均价</span>
+          <span id="kpiAggBadge4" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">中位数</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1">
+          <span id="kpiMarketPrice" class="text-2xl sm:text-3xl font-bold text-slate-900">-</span>
+          <span class="text-xs text-slate-500">万円/㎡</span>
+        </div>
+        <div id="kpiLaunchPriceSub" class="mt-1.5 text-[11px] text-slate-500">开盘均价: - 万円/㎡</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Multi-Chart Overview -->
+    <main id="panel-overview" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Chart 1: Scatter (Mgmt vs Repair) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900">管理费 vs 修缮积立金 散点分布 (円/㎡)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">横轴为管理费单价，纵轴为修缮积立金单价；悬停查看开盘价、市售均价及楼盘详情。</p>
+          </div>
+          <div class="relative h-80">
+            <canvas id="scatterChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: NEW Price vs Total Fee Scatter -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900">市售每平米均价 vs 维持费合计单价 关联散点图</h2>
+            <p class="text-xs text-slate-500 mt-0.5">横轴为当前市售均价（万円/㎡），纵轴为管理费+修缮金合计单价（円/㎡），观察维持费是否与房价匹配。</p>
+          </div>
+          <div class="relative h-80">
+            <canvas id="priceFeeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 3: By Prefecture (Fees) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900">一都三县 维持费单价对比 (円/㎡)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">按都县对比管理费、修缮积立金及合计水平，随顶部“中位数/均值”与筛选条件同步更新。</p>
+          </div>
+          <div class="relative h-80">
+            <canvas id="prefChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 4: NEW Prefecture Launch vs Market Price -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900">一都三县 开盘均价 vs 市售每平米均价 (万円/㎡)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">对比各区域新筑开盘单价与2026年12月市售（中古相場/在售）单价及涨跌变化。</p>
+          </div>
+          <div class="relative h-80">
+            <canvas id="prefPriceChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 5: By Year Trend -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900">2022–2028年竣工年份走势 vs 官方基准 (円/㎡)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">实线为本次150–200户实测样本，虚线为东京Kantei官方首都圈新筑全规模70㎡换算单价。</p>
+          </div>
+          <div class="relative h-80">
+            <canvas id="yearChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 6: Slab vs Tower -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900">公寓类型费用结构对比：板楼 (&lt;20层) vs 塔楼 (≥20层)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">按建筑基准法 20 层口径对比板楼与塔楼（タワマン）的管理费、修缮金及合计单价差异（円/㎡）。</p>
+          </div>
+          <div class="relative h-80">
+            <canvas id="typeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 7: Amenity Score vs Total Fee -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 lg:col-span-2">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900">公区豪华度评分 (1–5分) vs 维持费合计单价 (円/㎡) — 塔楼 / 板楼对照</h2>
+            <p class="text-xs text-slate-500 mt-0.5">横轴为基于公开共用设施核定的豪华度评分（5分为顶配内廊/礼宾/各层垃圾/多项公区），纵轴为维持费合计单价；可直观识别“公区一般但收费偏高”的异常楼盘。</p>
+          </div>
+          <div class="relative h-80">
+            <canvas id="amenityFeeChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: Full Ranking Stacked Bar Chart -->
+    <section id="panel-ranking" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">全筛选楼盘 管理费 + 修缮积立金 单价堆叠排行 (円/㎡)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">蓝色为管理费单价，绿色为修缮积立金单价；支持按维持费、市售均价或开盘均价排序。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="rankSortMetric" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            <option value="total">按合计维持费单价排序</option>
+            <option value="mgmt">按管理费单价排序</option>
+            <option value="repair">按修缮金单价排序</option>
+            <option value="marketUnit">按市售每平米均价排序</option>
+            <option value="launchUnit">按开盘每平米均价排序</option>
+            <option value="amenityScore">按公区豪华度评分排序</option>
+          </select>
+          <select id="rankSortDir" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            <option value="desc">由高到低</option>
+            <option value="asc">由低到高</option>
+          </select>
+        </div>
+      </div>
+      <div id="rankingScrollBox" class="overflow-y-auto custom-scroll border border-slate-100 rounded-xl p-2" style="max-height: 760px;">
+        <div id="rankingCanvasWrap" class="relative w-full" style="height: 1600px;">
+          <canvas id="rankingChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Full Data Table -->
+    <section id="panel-table" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">核实楼盘完整明细表（含塔楼/板楼、公区评分与房价）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">点击列标题可升降序排列；坪单价来源均按 ÷3.305785 换算为万円/㎡，新筑在售暂无中古流通楼盘以现行分譲单价列示。</p>
+          </div>
+          <span id="tableCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 self-start sm:self-auto">共 0 件</span>
+        </div>
+        <div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 flex flex-wrap gap-x-3 gap-y-1">
+          <span class="font-semibold text-slate-700">公区豪华度评分标准 (5分制):</span>
+          <span><b class="text-violet-700">5.0</b> 顶配豪宅(内廊/礼宾或24h有人/各层垃圾/4+公区)</span>
+          <span><b class="text-indigo-700">4.0–4.5</b> 高配塔楼或内廊(2–3项核心公区)</span>
+          <span><b class="text-blue-700">3.0–3.5</b> 充实板楼(2–3项专用公区)</span>
+          <span><b class="text-slate-700">2.0–2.5</b> 标准板楼(大堂+1项共享室)</span>
+          <span><b class="text-slate-500">1.5</b> 极简低维护</span>
+        </div>
+      </div>
+      <div class="overflow-x-auto custom-scroll">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead class="bg-slate-50 text-slate-600 font-semibold">
+            <tr>
+              <th class="px-3 py-3 text-center whitespace-nowrap">序号</th>
+              <th class="sortable px-3 py-3 text-left whitespace-nowrap" data-sort="name">楼盘名称</th>
+              <th class="sortable px-3 py-3 text-center whitespace-nowrap" data-sort="bldgType">类型</th>
+              <th class="sortable px-3 py-3 text-left whitespace-nowrap" data-sort="amenityScore">公区豪华度</th>
+              <th class="sortable px-3 py-3 text-left whitespace-nowrap" data-sort="pref">都县・市区町村</th>
+              <th class="sortable px-3 py-3 text-left whitespace-nowrap" data-sort="ym">竣工年月</th>
+              <th class="sortable px-3 py-3 text-right whitespace-nowrap" data-sort="units">总户数</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">开盘价格带</th>
+              <th class="sortable px-3 py-3 text-right whitespace-nowrap" data-sort="launchUnit">开盘㎡均价</th>
+              <th class="sortable px-3 py-3 text-right whitespace-nowrap" data-sort="marketUnit">市售㎡均价</th>
+              <th class="sortable px-3 py-3 text-right whitespace-nowrap" data-sort="mgmtUnit">管理费(円/㎡)</th>
+              <th class="sortable px-3 py-3 text-right whitespace-nowrap" data-sort="repairUnit">修缮金(円/㎡)</th>
+              <th class="sortable px-3 py-3 text-right whitespace-nowrap" data-sort="totalUnit">合计(円/㎡)</th>
+              <th class="sortable px-3 py-3 text-right whitespace-nowrap" data-sort="annualFeeRatio">年维持费/房价</th>
+              <th class="px-3 py-3 text-center whitespace-nowrap">出处</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: Official Market Benchmarks -->
+    <section id="panel-benchmarks" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-base font-bold text-slate-900">1. 东京Kantei 官方统计：首都圈新筑公寓维持费推移（2026年7月1日发布）</h2>
+        <p class="text-xs text-slate-500 mt-1">口径：分譲年基准、70㎡换算月额（右侧列示2025年折算㎡单价 円/㎡）。涵盖所有户数规模的一般分譲新筑公寓。</p>
+        <div class="overflow-x-auto mt-4">
+          <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-700 font-semibold">
+              <tr>
+                <th class="px-3 py-2.5 text-left">区域</th>
+                <th class="px-3 py-2.5 text-left">项目</th>
+                <th class="px-3 py-2.5 text-right">2022年</th>
+                <th class="px-3 py-2.5 text-right">2023年</th>
+                <th class="px-3 py-2.5 text-right">2024年</th>
+                <th class="px-3 py-2.5 text-right">2025年</th>
+                <th class="px-3 py-2.5 text-right">2025年㎡单价</th>
+              </tr>
+            </thead>
+            <tbody id="kanteiTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-base font-bold text-slate-900">2. REINS（东日本不动产流通机构）规模别与筑年别基准（2024年度成约统计）</h2>
+        <p class="text-xs text-slate-500 mt-1">口径：2024年度首都圈中古成交公寓实绩（2025年5月26日发布）。可对照150–199户中大规模的规模经济效应及年维持费占房价比率。</p>
+        <div class="overflow-x-auto mt-4">
+          <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-700 font-semibold">
+              <tr>
+                <th class="px-3 py-2.5 text-left">分类维度</th>
+                <th class="px-3 py-2.5 text-right">管理费月额</th>
+                <th class="px-3 py-2.5 text-right">管理费㎡单价</th>
+                <th class="px-3 py-2.5 text-right">修缮金月额</th>
+                <th class="px-3 py-2.5 text-right">修缮金㎡单价</th>
+                <th class="px-3 py-2.5 text-right">合计㎡单价</th>
+                <th class="px-3 py-2.5 text-right">年维持费/成约价</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="bg-blue-50/50 font-medium">
+                <td class="px-3 py-2.5 text-slate-900">规模别：150〜199户</td>
+                <td class="px-3 py-2.5 text-right">13,955円</td>
+                <td class="px-3 py-2.5 text-right text-blue-700">201円/㎡</td>
+                <td class="px-3 py-2.5 text-right">12,840円</td>
+                <td class="px-3 py-2.5 text-right text-emerald-700">185円/㎡</td>
+                <td class="px-3 py-2.5 text-right font-semibold">387円/㎡</td>
+                <td class="px-3 py-2.5 text-right font-semibold text-indigo-700">0.61%</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2.5 text-slate-700">规模别：100〜149户</td>
+                <td class="px-3 py-2.5 text-right">12,590円</td>
+                <td class="px-3 py-2.5 text-right">190円/㎡</td>
+                <td class="px-3 py-2.5 text-right">12,661円</td>
+                <td class="px-3 py-2.5 text-right">191円/㎡</td>
+                <td class="px-3 py-2.5 text-right">381円/㎡</td>
+                <td class="px-3 py-2.5 text-right">0.62%</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2.5 text-slate-700">规模别：200户以上</td>
+                <td class="px-3 py-2.5 text-right">15,407円</td>
+                <td class="px-3 py-2.5 text-right">214円/㎡</td>
+                <td class="px-3 py-2.5 text-right">13,206円</td>
+                <td class="px-3 py-2.5 text-right">184円/㎡</td>
+                <td class="px-3 py-2.5 text-right">398円/㎡</td>
+                <td class="px-3 py-2.5 text-right">0.49%</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2.5 text-slate-700">建筑年别：2022年筑</td>
+                <td class="px-3 py-2.5 text-right">16,358円</td>
+                <td class="px-3 py-2.5 text-right">269円/㎡</td>
+                <td class="px-3 py-2.5 text-right">6,917円</td>
+                <td class="px-3 py-2.5 text-right">114円/㎡</td>
+                <td class="px-3 py-2.5 text-right">382円/㎡</td>
+                <td class="px-3 py-2.5 text-right">0.40%</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2.5 text-slate-700">建筑年别：2023年筑</td>
+                <td class="px-3 py-2.5 text-right">20,583円</td>
+                <td class="px-3 py-2.5 text-right">309円/㎡</td>
+                <td class="px-3 py-2.5 text-right">8,554円</td>
+                <td class="px-3 py-2.5 text-right">129円/㎡</td>
+                <td class="px-3 py-2.5 text-right">438円/㎡</td>
+                <td class="px-3 py-2.5 text-right">0.29%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg z-50"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED DATASET (75 REAL PROPERTIES WITH LAUNCH PRICE & MARKET UNIT PRICE)
+    // =========================================================================
+    const CONDOS = [
+      // --- 東京都 (24件: core 18, future 4, ref 2) ---
+      { id: 1, name: "プラウド練馬中村橋マークス", pref: "東京都", city: "練馬区貫井2", ym: "2022-02", year: 2022, units: 186, cat: "slab", struct: "RC7階建・板状", mgmtRaw: "17,400円", repairRaw: "7,700円", areaRaw: "59.22㎡", mgmtUnit: 293.8, repairUnit: 130.0, launchPrice: "5,800万〜1億300万円台", launchUnit: 101.3, marketUnit: 127.7, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://www.homes.co.jp/mansion/b-35007400000242/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/木造公区栋/中庭/休息室/儿童区/办公隔间" },
+      { id: 2, name: "バウス西大島", pref: "東京都", city: "江東区北砂3", ym: "2022-07", year: 2022, units: 183, cat: "slab", struct: "RC13階建・板状", mgmtRaw: "14,000円", repairRaw: "9,210円", areaRaw: "73.68㎡", mgmtUnit: 190.0, repairUnit: 125.0, launchPrice: "3,578万〜7,400万円台", launchUnit: 85.3, marketUnit: 149.0, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/tokyo/sc_koto/nc_20873039/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/办公休息室/无人便利店/儿童多功能室" },
+      { id: 3, name: "CANVAS南大沢", pref: "東京都", city: "八王子市鑓水2", ym: "2022-09", year: 2022, units: 181, cat: "slab", struct: "RC9階建・高齢者サービス付", mgmtRaw: "22,680円", repairRaw: "3,250円", areaRaw: "32.47㎡", mgmtUnit: 698.5, repairUnit: 100.1, launchPrice: "2,590万〜7,980万円", launchUnit: 90.9, marketUnit: 58.3, priceStatus: "resale", scope: "core", outlier: true, note: "高齢者サービス付分譲(別途サービス費有)", url: "https://suumo.jp/ms/chuko/tokyo/sc_hachioji/nc_77911283/" , bldgType: "板楼", amenityScore: 5.0, amenities: "24h礼宾/餐厅/大浴场桑拿/健身/高尔夫/介护" },
+      { id: 4, name: "シティハウス武蔵野", pref: "東京都", city: "武蔵野市中町1", ym: "2022-12", year: 2022, units: 162, cat: "slab", struct: "RC16階地下2階建・24h有人", mgmtRaw: "20,015〜32,945円", repairRaw: "3,520〜5,910円", areaRaw: "44.30〜74.41㎡", mgmtUnit: 447.3, repairUnit: 79.5, launchPrice: "6,700万〜1億1,200万円", launchUnit: 139.2, marketUnit: 183.0, priceStatus: "resale", scope: "core", outlier: false, note: "24時間有人管理", url: "https://mansiontrend.com/?p=5228" , bldgType: "板楼", amenityScore: 1.5, amenities: "外廊/无独立公区/仅大堂与快递柜垃圾房" },
+      { id: 5, name: "シティテラス善福寺公園", pref: "東京都", city: "練馬区関町南2", ym: "2023-09", year: 2023, units: 170, cat: "slab", struct: "RC4階建・低層板状", mgmtRaw: "19,225〜20,015円", repairRaw: "6,940〜7,240円", areaRaw: "67.34〜70.27㎡", mgmtUnit: 285.2, repairUnit: 103.1, launchPrice: "6,500万〜9,000万円(初期)", launchUnit: 109.7, marketUnit: 127.4, priceStatus: "resale", scope: "core", outlier: false, note: "後期8,700万〜1億300万円", url: "https://suumo.jp/ms/shinchiku/tokyo/sc_nerima/nc_67724876/property/" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/大堂休息区/远程办公间(含单间)" },
+      { id: 6, name: "ザ・パークハウス板橋大山大楠ノ杜", pref: "東京都", city: "板橋区大山町", ym: "2023-09", year: 2023, units: 187, cat: "slab", struct: "RC14階地下2階建・板状", mgmtRaw: "21,280円", repairRaw: "8,930円", areaRaw: "71.39㎡", mgmtUnit: 298.1, repairUnit: 125.1, launchPrice: "5,600万〜1億5,900万円台", launchUnit: 105.9, marketUnit: 155.0, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/tokyo/sc_itabashi/nc_21758553/" , bldgType: "板楼", amenityScore: 4.0, amenities: "内廊/按摩浴缸客房/古建公区和/多功能室藏/中庭" },
+      { id: 7, name: "ブランズ渋谷桜丘", pref: "東京都", city: "渋谷区桜丘町", ym: "2023-11", year: 2023, units: 155, cat: "tower", struct: "SRC30階地下1階建・タワー(内廊下)", mgmtRaw: "24,200円", repairRaw: "18,300円", areaRaw: "62.72㎡", mgmtUnit: 385.8, repairUnit: 291.8, launchPrice: "非公開(完全アンダー販売)", launchUnit: null, marketUnit: 538.8, priceStatus: "resale", scope: "core", outlier: false, note: "内廊下タワー・新築時非公開", url: "https://www.rehouse.co.jp/buy/mansion/bkdetail/FBIBGB84/" , bldgType: "塔楼", amenityScore: 5.0, amenities: "内廊/24h有人礼宾/各层垃圾/客房/酒吧/泳池" },
+      { id: 8, name: "プラウド五反田", pref: "東京都", city: "品川区西五反田2", ym: "2023-12", year: 2023, units: 174, cat: "slab", struct: "RC18階地下1階建・内廊下", mgmtRaw: "16,140円", repairRaw: "4,160円", areaRaw: "35.24㎡", mgmtUnit: 458.0, repairUnit: 118.0, launchPrice: "4,398万〜1億398万円", launchUnit: 173.3, marketUnit: 250.5, priceStatus: "resale", scope: "core", outlier: false, note: "内廊下", url: "https://suumo.jp/ms/chuko/tokyo/sc_shinagawa/nc_21897361/" , bldgType: "板楼", amenityScore: 4.0, amenities: "内廊/礼宾服务/24h办公区1.5PLACE/单间" },
+      { id: 9, name: "パークタワー東中野グランドエア", pref: "東京都", city: "中野区東中野5", ym: "2024-01", year: 2024, units: 165, cat: "tower", struct: "RC25階地下1階建・タワー", mgmtRaw: "30,820円", repairRaw: "18,930円", areaRaw: "72.35㎡", mgmtUnit: 426.0, repairUnit: 261.6, launchPrice: "4,000万〜2億7,000万円台", launchUnit: 160.3, marketUnit: 195.4, priceStatus: "resale", scope: "core", outlier: false, note: "タワー", url: "https://suumo.jp/ms/chuko/tokyo/sc_nakano/nc_22073123/" , bldgType: "塔楼", amenityScore: 4.0, amenities: "内廊/各层垃圾/2F办公单间6室/屋顶空中露台" },
+      { id: 10, name: "ライオンズ南千住グランプレイス（改定前）", pref: "東京都", city: "荒川区南千住1", ym: "2024-02", year: 2024, units: 181, cat: "slab", struct: "RC14階建・板状", mgmtRaw: "27,180円", repairRaw: "8,360円", areaRaw: "70.22㎡", mgmtUnit: 387.1, repairUnit: 119.1, launchPrice: "6,060万〜9,870万円", launchUnit: 105.5, marketUnit: 135.0, priceStatus: "resale", scope: "core", outlier: false, note: "原始データ（改定前：管理387.1・修繕119.1円/㎡）", url: "https://suumo.jp/ms/chuko/tokyo/sc_arakawa/nc_21580380/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/挑高大堂/11F休息室/屋顶空中露台" },
+      { id: 101, name: "ライオンズ南千住グランプレイス（改定後）", pref: "東京都", city: "荒川区南千住1", ym: "2024-02", year: 2024, units: 181, cat: "slab", struct: "RC14階建・板状", mgmtRaw: "約18,538円", repairRaw: "約20,926円", areaRaw: "70.22㎡", mgmtUnit: 264.0, repairUnit: 298.0, launchPrice: "6,060万〜9,870万円", launchUnit: 105.5, marketUnit: 135.0, priceStatus: "resale", scope: "core", outlier: false, note: "値上・改定後（管理264.0・修繕298.0円/㎡）", url: "https://suumo.jp/ms/chuko/tokyo/sc_arakawa/nc_21580380/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/挑高大堂/11F休息室/屋顶空中露台" },
+      { id: 11, name: "エクセレントシティ立川 THE GRAN", pref: "東京都", city: "立川市錦町1", ym: "2024-02", year: 2024, units: 157, cat: "slab", struct: "RC13階建・板状", mgmtRaw: "14,200円", repairRaw: "6,600円", areaRaw: "72.77㎡", mgmtUnit: 195.1, repairUnit: 90.7, launchPrice: "4,270万〜1億1,080万円", launchUnit: 121.7, marketUnit: 126.5, priceStatus: "resale", scope: "core", outlier: false, note: "2026年成約124〜129万円/㎡", url: "https://www.rehouse.co.jp/buy/mansion/bkdetail/F31BRA1A/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/挑高休息室/厨房工作室/自习办公室" },
+      { id: 12, name: "シティテラス南砂", pref: "東京都", city: "江東区南砂4", ym: "2024-03", year: 2024, units: 150, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "22,365〜22,385円", repairRaw: "8,000円", areaRaw: "67.33〜67.37㎡", mgmtUnit: 332.3, repairUnit: 118.8, launchPrice: "7,200万〜8,200万円(初期)", launchUnit: 113.4, marketUnit: 154.0, priceStatus: "resale", scope: "core", outlier: false, note: "2025年値上後8,500万〜9,700万円", url: "https://suumo.jp/ms/shinchiku/tokyo/sc_koto/nc_67725228/property/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/办公休息室(7单间)/带厨房儿童派对室" },
+      { id: 13, name: "ルネ花小金井ザ・レジデンス", pref: "東京都", city: "小平市花小金井南町1", ym: "2025-01", year: 2025, units: 162, cat: "slab", struct: "RC8階建・板状", mgmtRaw: "14,100円", repairRaw: "7,620円", areaRaw: "72.57㎡", mgmtUnit: 194.3, repairUnit: 105.0, launchPrice: "4,348万〜8,998万円", launchUnit: 95.0, marketUnit: 102.0, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/tokyo/sc_kodaira/nc_22245496/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/红砖公区栋/休息室/办公区/派对空间" },
+      { id: 14, name: "パークコート ザ・三番町ハウス", pref: "東京都", city: "千代田区三番町", ym: "2025-11", year: 2025, units: 193, cat: "slab", struct: "RC18階地下2階建・都心高額", mgmtRaw: "38,210円", repairRaw: "15,360円", areaRaw: "67.39㎡", mgmtUnit: 567.0, repairUnit: 227.9, launchPrice: "1億3,000万〜5億2,000万円台", launchUnit: 269.2, marketUnit: 311.6, priceStatus: "resale", scope: "core", outlier: false, note: "定期借地権(別途解体準備金有)", url: "https://suumo.jp/ms/shinchiku/tokyo/sc_chiyoda/nc_67722499/property/" , bldgType: "板楼", amenityScore: 5.0, amenities: "内廊/礼宾/各层垃圾/健身/客房/派对/高尔夫/影院" },
+      { id: 15, name: "ドレッセ南町田グランヴィラ", pref: "東京都", city: "町田市南町田1", ym: "2026-01", year: 2026, units: 153, cat: "slab", struct: "RC6・9・10階建(3棟・板状)", mgmtRaw: "15,000〜18,400円", repairRaw: "15,120〜18,580円", areaRaw: "68.07〜83.67㎡", mgmtUnit: 220.2, repairUnit: 222.1, launchPrice: "4,740万〜8,490万円", launchUnit: 82.2, marketUnit: 85.0, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中・初期修繕高め", url: "https://www.109sumai.com/mansion/008_minamimachida_grandvilla/outline/" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/壁炉挑高休息室/客房/带单间办公室" },
+      { id: 16, name: "自由が丘ミューズスクエア ザ レジデンス", pref: "東京都", city: "目黒区自由が丘1", ym: "2026-07", year: 2026, units: 170, cat: "slab", struct: "S一部RC・SRC15階地下3階建", mgmtRaw: "61,070円", repairRaw: "26,910円", areaRaw: "57.31㎡", mgmtUnit: 1065.6, repairUnit: 469.6, launchPrice: "1億9,800万円(1戸確認)", launchUnit: 345.5, marketUnit: 345.5, priceStatus: "new", scope: "core", outlier: true, note: "再開発棟(主賃貸)・超高額維持費特例", url: "https://suumo.jp/ms/shinchiku/tokyo/sc_meguro/nc_22176766/" , bldgType: "板楼", amenityScore: 4.5, amenities: "内廊/礼宾/各层垃圾/健身房/客房/缪斯休息室" },
+      { id: 17, name: "イノバス不動前", pref: "東京都", city: "品川区西五反田4", ym: "2026-08", year: 2026, units: 156, cat: "slab", struct: "RC9階建・内廊下", mgmtRaw: "67,500円", repairRaw: "42,320円", areaRaw: "235.04㎡(メゾネット)", mgmtUnit: 287.2, repairUnit: 180.1, launchPrice: "8,740万〜1億4,240万円", launchUnit: 244.4, marketUnit: 272.1, priceStatus: "resale", scope: "core", outlier: false, note: "定期借地権・内廊下(一般住戸中古272.1万/㎡)", url: "https://suumo.jp/ms/chuko/tokyo/sc_shinagawa/nc_21964776/" , bldgType: "板楼", amenityScore: 1.5, amenities: "内廊/巡回管理/极简公区(无休息室与客房)" },
+      { id: 18, name: "プラウド青砥", pref: "東京都", city: "葛飾区青戸4", ym: "2026-08", year: 2026, units: 155, cat: "slab", struct: "14階建・板状", mgmtRaw: "18,600円", repairRaw: "9,940円", areaRaw: "71.01㎡", mgmtUnit: 261.9, repairUnit: 140.0, launchPrice: "6,198万〜8,138万円", launchUnit: 96.8, marketUnit: null, priceStatus: "soldout", scope: "core", outlier: false, note: "第三者管理(別途1,650円)・完売済中古未流通", url: "https://www.takenote1101.com/entry/%E3%83%97%E3%83%A9%E3%82%A6%E3%83%89%E9%9D%92%E7%A0%A5%E3%80%80%E3%83%A2%E3%83%87%E3%83%AB%E3%83%AB%E3%83%BC%E3%83%A0%E8%A8%AA%E5%95%8F%E3%80%80%E9%96%93%E5%8F%96%E3%82%8A%E3%80%80%E4%BA%88%E5%AE%9A" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/挑高休息室/单间办公自习室/屋顶露台" },
+      { id: 19, name: "クレストプライムタワー東小金井", pref: "東京都", city: "小金井市梶野町5", ym: "2027-01予定", year: 2027, units: 150, cat: "tower", struct: "RC20階建・タワー(常駐)", mgmtRaw: "27,500〜30,400円", repairRaw: "6,500〜7,200円", areaRaw: "65.48〜72.42㎡", mgmtUnit: 419.9, repairUnit: 99.4, launchPrice: "9,900万〜1億4,700万円台", launchUnit: 174.0, marketUnit: 182.0, priceStatus: "new", scope: "future", outlier: false, note: "2027年予定・新築販売中", url: "https://www.goldcrest.co.jp/html/higashikoganei/outline.html" , bldgType: "塔楼", amenityScore: 2.5, amenities: "外廊/无各层垃圾/大堂休息区/1-3F图书室" },
+      { id: 20, name: "シティタワー東京田町", pref: "東京都", city: "港区芝浦2", ym: "2027-02予定", year: 2027, units: 180, cat: "tower", struct: "RC一部S 34階地下2階建・タワー", mgmtRaw: "20,590〜36,000円", repairRaw: "15,430〜27,560円", areaRaw: "43.30〜77.34㎡", mgmtUnit: 470.5, repairUnit: 356.4, launchPrice: "1億1,800万〜2億9,400万円", launchUnit: 341.3, marketUnit: 341.3, priceStatus: "new", scope: "future", outlier: false, note: "2027年予定・新築販売中・均等積立寄り", url: "https://suumo.jp/ms/shinchiku/tokyo/sc_minato/nc_67729383/property/" , bldgType: "塔楼", amenityScore: 5.0, amenities: "内廊/24h有人礼宾/各层垃圾/空中厅/客房/健身" },
+      { id: 21, name: "エクセレントシティ多摩永山", pref: "東京都", city: "多摩市永山2", ym: "2027-02予定", year: 2027, units: 159, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "11,600〜14,600円", repairRaw: "4,500〜5,800円", areaRaw: "44.22〜57.60㎡", mgmtUnit: 257.9, repairUnit: 101.3, launchPrice: "3,998万〜8,098万円", launchUnit: 97.7, marketUnit: 98.5, priceStatus: "new", scope: "future", outlier: false, note: "2027年予定・新築販売中", url: "https://realestate.yahoo.co.jp/new/mansion/dtl/00156053/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/石庭/休息室/派对集会室/儿童区" },
+      { id: 22, name: "Brillia 方南町", pref: "東京都", city: "中野区南台5", ym: "2028-02予定", year: 2028, units: 179, cat: "slab", struct: "RC11階地下1階建・板状", mgmtRaw: "15,080〜27,130円", repairRaw: "8,420〜15,130円", areaRaw: "43.58〜78.39㎡", mgmtUnit: 346.1, repairUnit: 193.1, launchPrice: "6,790万〜1億9,890万円", launchUnit: 177.9, marketUnit: 177.9, priceStatus: "new", scope: "future", outlier: false, note: "2028年予定・新築販売中", url: "https://hounanchou179.brillia.com/outline/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/屋顶花园/厨房派对休息室/独立办公间" },
+      { id: 23, name: "シティテラス住吉", pref: "東京都", city: "江東区北砂1", ym: "2022-12", year: 2022, units: 149, cat: "slab", struct: "RC14階建・板状", mgmtRaw: "17,405〜18,175円", repairRaw: "6,800〜7,120円", areaRaw: "67.34〜70.58㎡", mgmtUnit: 258.0, repairUnit: 101.0, launchPrice: "6,100万〜1億800万円", launchUnit: 93.8, marketUnit: 170.3, priceStatus: "resale", scope: "ref", outlier: false, note: "参考枠(149戸)・初期坪310万→大幅上昇", url: "https://manmani.net/?p=40425" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/挑高大堂休息区/远程办公厅(含单间)" },
+      { id: 24, name: "ブリリア八王子 River Terrace", pref: "東京都", city: "八王子市大和田町6", ym: "2027-04予定", year: 2027, units: 146, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "14,340〜21,110円", repairRaw: "10,670〜15,710円", areaRaw: "57.36〜84.42㎡", mgmtUnit: 250.1, repairUnit: 186.1, launchPrice: "3,900万円台〜8,188万円", launchUnit: 83.2, marketUnit: 83.2, priceStatus: "new", scope: "ref", outlier: false, note: "参考枠(146戸)・2027年予定・新築販売中", url: "https://manmani.net/?p=62425" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/大堂休息区/隔音室/自走式停车场" },
+
+      // --- 神奈川県 (24件: core 19, future 2, ref 3; ID 41 横浜シティタワー馬車道は2003年築のため除外) ---
+      { id: 25, name: "サンリヤン横浜二俣川", pref: "神奈川県", city: "横浜市旭区", ym: "2026-05", year: 2026, units: 188, cat: "slab", struct: "RC7階建・板状", mgmtRaw: "11,400〜13,900円", repairRaw: "6,330〜7,740円", areaRaw: "57.46〜70.29㎡", mgmtUnit: 198.1, repairUnit: 110.2, launchPrice: "3,898万〜6,098万円", launchUnit: 71.1, marketUnit: 67.1, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中(先着順62.9〜71.3万/㎡)", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_yokohamashiasahi/nc_67729326/property/" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/休闲酒廊/聚会空间/办公隔间/食配站" },
+      { id: 26, name: "ウエリス相模大野", pref: "神奈川県", city: "相模原市南区", ym: "2026-01", year: 2026, units: 173, cat: "slab", struct: "RC12階建・板状", mgmtRaw: "17,650〜17,920円", repairRaw: "5,970〜6,060円", areaRaw: "68.70〜69.73㎡", mgmtUnit: 257.0, repairUnit: 86.9, launchPrice: "4,198万〜6,598万円", launchUnit: 68.1, marketUnit: 68.4, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_sagamiharashiminami/nc_67730695/property/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/社区酒廊/办公隔间/图书角/儿童区/露台" },
+      { id: 27, name: "オハナ 古淵ガーデニア", pref: "神奈川県", city: "相模原市南区", ym: "2026-01", year: 2026, units: 166, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "14,040〜17,570円", repairRaw: "17,380〜21,750円", areaRaw: "69.15〜86.54㎡", mgmtUnit: 203.0, repairUnit: 251.3, launchPrice: "3,900万〜5,200万円台", launchUnit: 63.4, marketUnit: 63.4, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中・第三者管理(別途1,650円)", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_sagamiharashiminami/nc_67732368/property/" , bldgType: "板楼", amenityScore: 2.0, amenities: "外廊/景致酒廊/四季庭院/快递柜/24h垃圾室" },
+      { id: 28, name: "ザ・パークハウス 宮前平二丁目", pref: "神奈川県", city: "川崎市宮前区", ym: "2025-11", year: 2025, units: 154, cat: "slab", struct: "RC7階建・板状", mgmtRaw: "19,410円", repairRaw: "14,130円", areaRaw: "94.19㎡", mgmtUnit: 206.1, repairUnit: 150.0, launchPrice: "6,498万〜1億3,999万円", launchUnit: 124.0, marketUnit: 136.6, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/kanagawa/sc_kawasakishimiyamae/nc_22342230/" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/主人酒廊/会议与独处办公区/口袋公园" },
+      { id: 29, name: "シティテラス登戸", pref: "神奈川県", city: "川崎市多摩区", ym: "2025-10", year: 2025, units: 180, cat: "slab", struct: "7階建・板状", mgmtRaw: "20,370〜21,200円", repairRaw: "6,940〜7,230円", areaRaw: "67.29〜70.17㎡", mgmtUnit: 302.4, repairUnit: 103.1, launchPrice: "6,500万〜8,600万円", launchUnit: 105.9, marketUnit: 116.2, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://manmani.net/?p=58899" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/气派门厅/远程办公酒廊/快递柜/24h垃圾" },
+      { id: 30, name: "THE TOWER 湘南辻堂", pref: "神奈川県", city: "藤沢市", ym: "2025-09", year: 2025, units: 196, cat: "tower", struct: "RC29階地下2階建・タワー", mgmtRaw: "31,800円", repairRaw: "20,200円", areaRaw: "75.94㎡", mgmtUnit: 418.8, repairUnit: 266.0, launchPrice: "9,100万〜1億5,999万円(1期)", launchUnit: 145.2, marketUnit: 171.5, priceStatus: "resale", scope: "core", outlier: false, note: "駅直結タワー", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_fujisawa/nc_21664569/" , bldgType: "塔楼", amenityScore: 5.0, amenities: "内廊/各层垃圾/24h有人礼宾/客房/3大酒廊" },
+      { id: 31, name: "シティテラス中央林間", pref: "神奈川県", city: "大和市", ym: "2025-04", year: 2025, units: 192, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "16,420〜17,110円", repairRaw: "7,970〜8,320円", areaRaw: "67.32〜70.32㎡", mgmtUnit: 243.6, repairUnit: 118.4, launchPrice: "5,730万〜7,500万円", launchUnit: 80.8, marketUnit: 89.1, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_yamato/nc_67728257/property/" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/双层挑高门厅酒廊/含单间办公酒廊" },
+      { id: 32, name: "ハイムスイート相模原横山台", pref: "神奈川県", city: "相模原市中央区", ym: "2025-03", year: 2025, units: 155, cat: "slab", struct: "RC9階建・板状", mgmtRaw: "8,100〜10,400円", repairRaw: "4,400〜5,600円", areaRaw: "61.72〜79.61㎡", mgmtUnit: 130.9, repairUnit: 70.8, launchPrice: "2,900万〜6,700万円台", launchUnit: 65.0, marketUnit: 65.0, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_sagamiharashichuo/nc_67729307/property/" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/客房/厨房派对厅/书斋防音间/亲子酒廊" },
+      { id: 33, name: "レ・ジェイド新横浜", pref: "神奈川県", city: "横浜市港北区", ym: "2025-03", year: 2025, units: 190, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "14,840円", repairRaw: "8,220円", areaRaw: "68.42㎡", mgmtUnit: 216.9, repairUnit: 120.1, launchPrice: "3,090万〜1億4,990万円", launchUnit: 105.9, marketUnit: 137.0, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_yokohamashikohoku/nc_21673008/" , bldgType: "板楼", amenityScore: 3.5, amenities: "空调内廊/门厅酒廊/户门储物间/广场/24h垃圾" },
+      { id: 35, name: "パークホームズ溝の口 ミッドイースト", pref: "神奈川県", city: "川崎市高津区", ym: "2025-01", year: 2025, units: 197, cat: "slab", struct: "7階建・板状", mgmtRaw: "11,400〜14,020円", repairRaw: "6,460〜7,940円", areaRaw: "63.33〜77.89㎡", mgmtUnit: 180.0, repairUnit: 102.0, launchPrice: "5,370万〜9,480万円", launchUnit: 99.8, marketUnit: 111.0, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://manmani.net/?p=52512" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/中庭/双休闲酒廊/带锁办公间/派对室" },
+      { id: 36, name: "シティハウス横浜", pref: "神奈川県", city: "横浜市西区", ym: "2024-06", year: 2024, units: 165, cat: "slab", struct: "RC18階建・免震内廊下", mgmtRaw: "16,695〜27,105円", repairRaw: "5,770〜9,680円", areaRaw: "40.03〜67.13㎡", mgmtUnit: 410.5, repairUnit: 144.2, launchPrice: "6,500万〜1億7,000万円", launchUnit: 166.4, marketUnit: 223.0, priceStatus: "resale", scope: "core", outlier: false, note: "免震・内廊下", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_yokohamashinishi/nc_67724623/property/" , bldgType: "板楼", amenityScore: 4.0, amenities: "内廊/各层垃圾站/厨房派对厅/运河露台/日勤" },
+      { id: 37, name: "ドレッセタワー武蔵小杉", pref: "神奈川県", city: "川崎市中原区", ym: "2024-03", year: 2024, units: 160, cat: "tower", struct: "RC23階建・免震タワー", mgmtRaw: "32,300円", repairRaw: "10,700円", areaRaw: "68.30㎡", mgmtUnit: 472.9, repairUnit: 156.7, launchPrice: "5,190万〜1億2,500万円台", launchUnit: 127.1, marketUnit: 190.6, priceStatus: "resale", scope: "core", outlier: false, note: "免震タワー", url: "https://suumo.jp/ms/chuko/kanagawa/sc_kawasakishinakahara/nc_21819220/" , bldgType: "塔楼", amenityScore: 5.0, amenities: "内廊/各层垃圾快递/礼宾/屋顶露台/影院酒廊" },
+      { id: 38, name: "プラウド向ヶ丘遊園", pref: "神奈川県", city: "川崎市多摩区", ym: "2024-02", year: 2024, units: 168, cat: "slab", struct: "RC6階建・板状", mgmtRaw: "18,440円", repairRaw: "10,310円", areaRaw: "70.11㎡", mgmtUnit: 263.0, repairUnit: 147.1, launchPrice: "4,600万〜1億900万円台", launchUnit: 115.0, marketUnit: 134.6, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/kanagawa/sc_kawasakishitama/nc_21712418/" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/门厅酒廊/远程办公兼派对室/24h垃圾" },
+      { id: 39, name: "ザ・パークハウス 横浜川和町テラス", pref: "神奈川県", city: "横浜市都筑区", ym: "2024-02", year: 2024, units: 164, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "17,310円", repairRaw: "11,500円", areaRaw: "71.82㎡", mgmtUnit: 241.0, repairUnit: 160.1, launchPrice: "4,330万〜6,330万円", launchUnit: 72.6, marketUnit: 84.9, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/kanagawa/sc_yokohamashitsuzuki/nc_79038222/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/派对兼办公社区室/木质露台/三期公区互通" },
+      { id: 40, name: "ヴェレーナシティ パレ・ド・マジェステ", pref: "神奈川県", city: "横浜市港南区", ym: "2023-02", year: 2023, units: 193, cat: "slab", struct: "RC8階建・板状", mgmtRaw: "13,300円", repairRaw: "5,770円", areaRaw: "67.86㎡", mgmtUnit: 196.0, repairUnit: 85.0, launchPrice: "4,598万〜7,498万円(4階)", launchUnit: 75.6, marketUnit: 80.2, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/kanagawa/sc_yokohamashikonan/nc_20440053/" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/木质玻璃独立会所/派对亲子室/中心花园" },
+      { id: 42, name: "オハナ茅ヶ崎", pref: "神奈川県", city: "茅ヶ崎市", ym: "2023-01", year: 2023, units: 183, cat: "slab", struct: "RC7階建・板状", mgmtRaw: "12,100円", repairRaw: "14,990円", areaRaw: "78.08㎡", mgmtUnit: 155.0, repairUnit: 192.0, launchPrice: "2,900万円台〜", launchUnit: 51.4, marketUnit: 57.3, priceStatus: "resale", scope: "core", outlier: false, note: "初期修繕高め", url: "https://suumo.jp/ms/chuko/kanagawa/sc_chigasaki/nc_21870877/" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/含办公隔间酒廊/儿童房/快递柜/24h垃圾" },
+      { id: 43, name: "ザ・パークハウス 横浜川和町ガーデン", pref: "神奈川県", city: "横浜市都筑区", ym: "2022-12", year: 2022, units: 183, cat: "slab", struct: "RC10階地下1階建・板状", mgmtRaw: "15,330〜16,350円", repairRaw: "7,500〜8,000円", areaRaw: "68.12〜73.82㎡", mgmtUnit: 223.3, repairUnit: 109.3, launchPrice: "4,200万〜5,900万円台", launchUnit: 69.6, marketUnit: 85.9, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://www.sumu-lab.com/archives/49861/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/隔断办公兼派对室/景致门厅/三期公区互通" },
+      { id: 44, name: "ブランズシティ湘南台", pref: "神奈川県", city: "藤沢市", ym: "2022-07", year: 2022, units: 180, cat: "slab", struct: "RC11階地下1階建・板状", mgmtRaw: "10,300円", repairRaw: "6,700円", areaRaw: "70.37㎡", mgmtUnit: 146.4, repairUnit: 95.2, launchPrice: "3,700万〜6,200万円台", launchUnit: 69.6, marketUnit: 84.6, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/kanagawa/sc_fujisawa/nc_20925473/" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/双层挑高大厅/派对室/亲子酒廊/图书办公" },
+      { id: 45, name: "プライム横浜（ヒルズ／A敷地）", pref: "神奈川県", city: "横浜市神奈川区", ym: "2027-02予定", year: 2027, units: 170, cat: "slab", struct: "RC9階建・板状", mgmtRaw: "16,440〜20,930円", repairRaw: "9,760〜12,420円", areaRaw: "69.68〜88.70㎡", mgmtUnit: 236.0, repairUnit: 140.1, launchPrice: "6,199万〜1億8,599万円台", launchUnit: 182.5, marketUnit: 182.5, priceStatus: "new", scope: "future", outlier: false, note: "2027年予定・新築販売中", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_yokohamashikanagawa/nc_67733744/property/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/大酒廊/派对室/共享农园与木露台/日勤" },
+      { id: 46, name: "リビオ川崎鹿島田テラス", pref: "神奈川県", city: "川崎市幸区", ym: "2027-01予定", year: 2027, units: 147, cat: "slab", struct: "RC11階/7階建・板状", mgmtRaw: "18,640〜22,320円", repairRaw: "8,640〜10,330円", areaRaw: "72.00〜86.18㎡", mgmtUnit: 259.0, repairUnit: 120.0, launchPrice: "4,948万〜1億2,000万円", launchUnit: 96.6, marketUnit: 95.2, priceStatus: "new", scope: "future", outlier: false, note: "2027年予定・参考147戸・新築販売中", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_kawasakishisaiwai/nc_67733846/property/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/图书酒廊/花园多功能室/椭圆中庭花园" },
+      { id: 47, name: "リーフィアレジデンス海老名ブライトガーデン", pref: "神奈川県", city: "海老名市", ym: "2026-10", year: 2026, units: 145, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "13,700〜17,210円", repairRaw: "7,820〜9,820円", areaRaw: "60.13〜75.52㎡", mgmtUnit: 227.9, repairUnit: 130.1, launchPrice: "5,428万〜6,538万円(先着順)", launchUnit: 85.6, marketUnit: 86.2, priceStatus: "new", scope: "ref", outlier: false, note: "参考枠(145戸)・新築販売中", url: "https://suumo.jp/ms/shinchiku/kanagawa/sc_ebina/nc_67734316/property/" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/独立门厅酒廊/半隔间办公区/休憩交流室" },
+      { id: 48, name: "ヒルサイドフォレスト横浜戸塚", pref: "神奈川県", city: "横浜市戸塚区", ym: "2023-10", year: 2023, units: 204, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "11,300円", repairRaw: "8,000円", areaRaw: "71.26㎡", mgmtUnit: 158.6, repairUnit: 112.3, launchPrice: "4,400万円台〜7,380万円", launchUnit: 74.1, marketUnit: 85.8, priceStatus: "resale", scope: "ref", outlier: false, note: "参考枠(204戸)", url: "https://suumo.jp/ms/chuko/kanagawa/sc_yokohamashitotsuka/nc_21801572/" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/公共酒廊/儿童房/个人办公间/屋顶观景台" },
+      { id: 49, name: "グレーシア湘南藤沢テラス", pref: "神奈川県", city: "藤沢市", ym: "2022-06", year: 2022, units: 205, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "10,790円", repairRaw: "6,630円", areaRaw: "73.66㎡", mgmtUnit: 146.5, repairUnit: 90.0, launchPrice: "5,200万円台〜7,988万円", launchUnit: 78.7, marketUnit: 110.0, priceStatus: "resale", scope: "ref", outlier: false, note: "参考枠(205戸)", url: "https://suumo.jp/ms/chuko/kanagawa/sc_fujisawa/nc_21468343/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/风尚办公酒廊/隔音影音室/自动贩卖角" },
+
+      // --- 埼玉県 (15件: core 12, future 2, ref 1) ---
+      { id: 50, name: "ブランズタワー所沢", pref: "埼玉県", city: "所沢市東町", ym: "2022-01", year: 2022, units: 155, cat: "tower", struct: "RC29階地下2階建・タワー(内廊下)", mgmtRaw: "21,800円", repairRaw: "10,800円", areaRaw: "72.39㎡", mgmtUnit: 301.1, repairUnit: 149.2, launchPrice: "4,428万〜7,800万円台", launchUnit: 80.2, marketUnit: 99.8, priceStatus: "resale", scope: "core", outlier: false, note: "内廊下タワー", url: "https://suumo.jp/ms/chuko/saitama/sc_tokorozawa/nc_20837456/" , bldgType: "塔楼", amenityScore: 4.5, amenities: "内廊/各层垃圾站/空中酒廊/露台/客房/社区室" },
+      { id: 51, name: "Brillia志木Garden", pref: "埼玉県", city: "新座市東北2", ym: "2023-01", year: 2023, units: 151, cat: "slab", struct: "RC18階地下1階建", mgmtRaw: "17,160円", repairRaw: "7,300円", areaRaw: "73.60㎡", mgmtUnit: 233.2, repairUnit: 99.2, launchPrice: "5,599万〜7,599万円", launchUnit: 84.7, marketUnit: 97.4, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/saitama/sc_niiza/nc_22371691/" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/中庭花园/花园书吧办公廊/跨栋连廊" },
+      { id: 52, name: "プラウド浦和", pref: "埼玉県", city: "さいたま市浦和区仲町1", ym: "2023-02", year: 2023, units: 152, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "16,170〜33,210円", repairRaw: "8,450〜17,340円", areaRaw: "55.58〜114.11㎡", mgmtUnit: 290.9, repairUnit: 152.0, launchPrice: "6,208万〜1億6,888万円", launchUnit: 121.0, marketUnit: 165.2, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://manmani.net/?p=40732" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/挑高大堂/多用途办公廊(5隔间)" },
+      { id: 53, name: "バウス川口新井宿", pref: "埼玉県", city: "川口市大字新井宿", ym: "2023-03", year: 2023, units: 158, cat: "slab", struct: "RC7階建・板状", mgmtRaw: "12,200円", repairRaw: "7,220円", areaRaw: "62.20㎡", mgmtUnit: 196.1, repairUnit: 116.1, launchPrice: "3,288万〜5,588万円", launchUnit: 56.0, marketUnit: 70.2, priceStatus: "resale", scope: "core", outlier: false, note: "別途ネット・給湯器リース有", url: "https://suumo.jp/ms/chuko/saitama/sc_kawaguchi/nc_21581883/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/社区酒廊/办公廊/户外BBQ游乐场" },
+      { id: 54, name: "クラッシィハウス大宮植竹町", pref: "埼玉県", city: "さいたま市北区植竹町1", ym: "2023-09", year: 2023, units: 191, cat: "slab", struct: "RC5階建・低層大規模", mgmtRaw: "10,600〜14,200円", repairRaw: "6,050〜8,120円", areaRaw: "60.45〜81.13㎡", mgmtUnit: 175.4, repairUnit: 100.1, launchPrice: "4,168万〜6,598万円", launchUnit: 72.6, marketUnit: 81.7, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://manmani.net/?p=49709" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/大堂沙龙/办公廊/露台厨房/儿童房" },
+      { id: 55, name: "ザ・パークハウス川越タワー", pref: "埼玉県", city: "川越市脇田本町", ym: "2023-10", year: 2023, units: 173, cat: "tower", struct: "RC25階地下1階建・免震タワー", mgmtRaw: "23,760円", repairRaw: "6,000円", areaRaw: "59.99㎡", mgmtUnit: 396.1, repairUnit: 100.0, launchPrice: "5,000万円台〜2億99万円", launchUnit: 99.8, marketUnit: 103.8, priceStatus: "resale", scope: "core", outlier: false, note: "免震内廊下タワー", url: "https://www.homes.co.jp/mansion/b-37264100000116/" , bldgType: "塔楼", amenityScore: 4.5, amenities: "内廊/24h有人/各层垃圾/屋顶露台/影院高尔夫" },
+      { id: 56, name: "ザ・パークハウス三郷", pref: "埼玉県", city: "三郷市三郷1", ym: "2024-04", year: 2024, units: 196, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "14,340〜16,790円", repairRaw: "9,310〜10,900円", areaRaw: "68.90〜80.68㎡", mgmtUnit: 208.1, repairUnit: 135.1, launchPrice: "3,588万〜6,378万円", launchUnit: 66.6, marketUnit: 78.3, priceStatus: "resale", scope: "core", outlier: false, note: "別途ネット1,661円", url: "https://manmani.net/?p=48409" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/图书酒廊/多功能室/电梯直达屋顶露台" },
+      { id: 57, name: "ローレルコート川口レジデンス", pref: "埼玉県", city: "川口市西青木1", ym: "2025-02", year: 2025, units: 173, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "8,900〜10,200円", repairRaw: "5,940〜6,810円", areaRaw: "65.93〜75.65㎡", mgmtUnit: 135.0, repairUnit: 90.1, launchPrice: "5,638万〜8,058万円", launchUnit: 96.8, marketUnit: 89.8, priceStatus: "resale", scope: "core", outlier: false, note: "一部新築先着順並行販売", url: "https://manmani.net/?p=57292" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/中庭花园/图书咖啡廊/单人办公/落客区" },
+      { id: 58, name: "オハナ 東鷲宮フロント", pref: "埼玉県", city: "久喜市桜田3", ym: "2026-01", year: 2026, units: 164, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "14,560〜18,120円", repairRaw: "18,020〜22,430円", areaRaw: "66.50〜82.76㎡", mgmtUnit: 218.9, repairUnit: 271.0, launchPrice: "4,228万〜6,408万円", launchUnit: 69.6, marketUnit: 69.6, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中・初期修繕高め", url: "https://www.087sumai.com/higashiwashinomiyafront/outline/" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/多用途廊(厨房派对+隔间)/儿童健身房" },
+      { id: 59, name: "プレミアムレジデンス武蔵浦和", pref: "埼玉県", city: "さいたま市南区根岸5", ym: "2026-01", year: 2026, units: 177, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "9,500〜10,700円", repairRaw: "11,740〜13,340円", areaRaw: "61.80〜70.20㎡", mgmtUnit: 153.1, repairUnit: 190.0, launchPrice: "5,148万〜6,578万円", launchUnit: 90.8, marketUnit: 98.3, priceStatus: "resale", scope: "core", outlier: false, note: "別途ネット2,475円", url: "https://manmani.net/?p=55897" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/业主酒廊/中庭/办公区/派对儿童室" },
+      { id: 60, name: "プレシス蓮田ステーションフロント", pref: "埼玉県", city: "蓮田市東5", ym: "2026-01", year: 2026, units: 155, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "12,200〜14,700円", repairRaw: "11,200〜13,580円", areaRaw: "63.72〜77.13㎡", mgmtUnit: 191.1, repairUnit: 175.8, launchPrice: "3,998万〜6,898万円", launchUnit: 81.7, marketUnit: 81.7, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中", url: "https://manmani.net/?p=56895" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/多用途酒廊/办公隔间/儿童区" },
+      { id: 61, name: "ユニハイム朝霞本町", pref: "埼玉県", city: "朝霞市本町2", ym: "2026-12", year: 2026, units: 193, cat: "slab", struct: "RC12階建・板状", mgmtRaw: "7,980〜14,140円", repairRaw: "2,850〜5,620円", areaRaw: "35.67〜70.31㎡", mgmtUnit: 212.4, repairUnit: 79.9, launchPrice: "3,798万〜8,388万円", launchUnit: 104.7, marketUnit: 104.7, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中・ネット使用料込", url: "https://suumo.jp/ms/shinchiku/saitama/sc_asaka/nc_67729190/property/" , bldgType: "板楼", amenityScore: 2.0, amenities: "外廊/日勤管理/大堂酒廊/2楼社区室" },
+      { id: 62, name: "ザ・パークハウス 川越フロント", pref: "埼玉県", city: "川越市脇田本町", ym: "2027-01予定", year: 2027, units: 192, cat: "slab", struct: "RC19階建", mgmtRaw: "14,210〜18,390円", repairRaw: "10,600〜13,710円", areaRaw: "62.30〜80.62㎡", mgmtUnit: 228.1, repairUnit: 170.1, launchPrice: "3,700万〜9,299万円", launchUnit: 98.3, marketUnit: 98.3, priceStatus: "new", scope: "future", outlier: false, note: "2027年予定・新築販売中", url: "https://manmani.net/?p=62487" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/挑高酒廊/厨房派对室/落客区/户别快递柜" },
+      { id: 63, name: "ブランズ大宮日進ビアレ", pref: "埼玉県", city: "さいたま市北区日進町2", ym: "2027-02予定", year: 2027, units: 155, cat: "slab", struct: "RC7階建・板状", mgmtRaw: "15,100〜17,400円", repairRaw: "14,600〜16,800円", areaRaw: "66.33〜76.45㎡", mgmtUnit: 227.6, repairUnit: 220.1, launchPrice: "4,550万〜6,550万円", launchUnit: 75.6, marketUnit: 75.6, priceStatus: "new", scope: "future", outlier: false, note: "2027年予定・新築販売中", url: "https://suumo.jp/ms/shinchiku/saitama/sc_saitamashikita/nc_67733513/property/" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/迎宾及办公廊/创意廊/厨房派对室/儿童室" },
+      { id: 64, name: "ソライエ南桜井", pref: "埼玉県", city: "春日部市大衾", ym: "2026-02", year: 2026, units: 146, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "14,200〜17,100円", repairRaw: "6,000〜7,210円", areaRaw: "66.56〜80.04㎡", mgmtUnit: 213.3, repairUnit: 90.1, launchPrice: "3,400万〜4,900万円台", launchUnit: 63.5, marketUnit: 63.5, priceStatus: "new", scope: "ref", outlier: false, note: "参考枠(146戸)・新築販売中", url: "https://suumo.jp/ms/shinchiku/saitama/sc_kasukabe/nc_67732477/property/" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/双庭院/派对厨房/自习室/多用途室/儿童区" },
+
+      // --- 千葉県 (15件: core 11, future 3, ref 1) ---
+      { id: 65, name: "ルピアグランデ船橋行田公園", pref: "千葉県", city: "船橋市", ym: "2022-01", year: 2022, units: 154, cat: "slab", struct: "RC7階建・板状", mgmtRaw: "14,700円", repairRaw: "7,360円", areaRaw: "81.75㎡", mgmtUnit: 179.8, repairUnit: 90.0, launchPrice: "2,998万〜4,298万円", launchUnit: 51.4, marketUnit: 57.2, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/chiba/sc_funabashi/nc_21589028/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/日勤/图书馆/派对室/儿童区/快递柜" },
+      { id: 66, name: "プレシス柏の葉キャンパス", pref: "千葉県", city: "柏市", ym: "2022-02", year: 2022, units: 161, cat: "slab", struct: "RC11階建・板状", mgmtRaw: "11,200円", repairRaw: "6,050円", areaRaw: "67.20㎡", mgmtUnit: 166.7, repairUnit: 90.0, launchPrice: "3,298万〜4,898万円", launchUnit: 62.0, marketUnit: 89.8, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/chiba/sc_kashiwa/nc_22315357/" , bldgType: "板楼", amenityScore: 2.0, amenities: "外廊/日勤/一楼玻璃阅读大堂/快递柜/24h垃圾" },
+      { id: 67, name: "ヴェレーナシティ千葉ニュータウン中央アリーナ", pref: "千葉県", city: "印西市", ym: "2022-10", year: 2022, units: 176, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "13,820円", repairRaw: "5,970円", areaRaw: "85.30㎡", mgmtUnit: 162.0, repairUnit: 70.0, launchPrice: "3,868万〜6,298万円", launchUnit: 49.9, marketUnit: 58.7, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/chiba/sc_inzai/nc_22031759/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/日勤/派对室/儿童房/隔间休息室/快递柜" },
+      { id: 68, name: "アルファグランデ成田八番街", pref: "千葉県", city: "成田市", ym: "2022-12", year: 2022, units: 198, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "21,900円", repairRaw: "10,780円", areaRaw: "107.75㎡", mgmtUnit: 203.2, repairUnit: 100.0, launchPrice: "3,450万〜5,130万円", launchUnit: 48.4, marketUnit: 49.0, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://suumo.jp/ms/chuko/chiba/sc_narita/nc_21892936/" , bldgType: "板楼", amenityScore: 2.0, amenities: "外廊/日勤/住户专用远程办公休息室/快递柜" },
+      { id: 69, name: "エクセレントシティ船橋グランライズ", pref: "千葉県", city: "船橋市", ym: "2023-01", year: 2023, units: 189, cat: "slab", struct: "RC14階建・板状(3棟)", mgmtRaw: "8,600〜15,700円", repairRaw: "3,100〜6,100円", areaRaw: "35.70〜71.30㎡", mgmtUnit: 230.6, repairUnit: 86.2, launchPrice: "3,098万〜6,198万円", launchUnit: 81.7, marketUnit: 100.7, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://manmani.net/?p=44232" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/日勤/大堂休息室/图书办公/厨房派对儿童室" },
+      { id: 70, name: "シティテラス柏", pref: "千葉県", city: "柏市", ym: "2023-02", year: 2023, units: 174, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "14,995円", repairRaw: "6,970円", areaRaw: "67.34㎡", mgmtUnit: 222.7, repairUnit: 103.5, launchPrice: "3,700万〜5,800万円", launchUnit: 65.0, marketUnit: 72.3, priceStatus: "resale", scope: "core", outlier: false, note: "", url: "https://www.stepon.co.jp/mansion/detail_16283011/" , bldgType: "板楼", amenityScore: 2.0, amenities: "外廊/日勤/远程办公休息室(含单间)/快递柜" },
+      { id: 73, name: "プレミスト千葉公園", pref: "千葉県", city: "千葉市中央区", ym: "2025-01", year: 2025, units: 150, cat: "slab", struct: "RC7階地下1階建・板状", mgmtRaw: "11,800円", repairRaw: "11,600円", areaRaw: "72.45㎡", mgmtUnit: 162.9, repairUnit: 160.1, launchPrice: "4,390万〜7,700万円台", launchUnit: 84.7, marketUnit: 85.6, priceStatus: "resale", scope: "core", outlier: false, note: "初期修繕高め", url: "https://www.mec-h.com/mansion/detail/S19GAA04184" , bldgType: "板楼", amenityScore: 2.5, amenities: "外廊/日勤/儿童房/远程办公室/快递柜" },
+      { id: 74, name: "ルネ松戸みのり台", pref: "千葉県", city: "松戸市", ym: "2026-01", year: 2026, units: 173, cat: "slab", struct: "RC12階建・板状", mgmtRaw: "10,800〜15,200円", repairRaw: "5,290〜7,450円", areaRaw: "58.70〜82.04㎡", mgmtUnit: 184.7, repairUnit: 90.5, launchPrice: "2,900万〜7,300万円台", launchUnit: 66.6, marketUnit: 66.6, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中", url: "https://manmani.net/?p=65283" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/日勤/办公休息室/创意空间/远程办公区" },
+      { id: 75, name: "エクセレントシティ幕張 THE GRAN", pref: "千葉県", city: "千葉市花見川区", ym: "2026-12", year: 2026, units: 176, cat: "slab", struct: "RC9階建・板状", mgmtRaw: "9,900〜18,800円", repairRaw: "4,400〜8,800円", areaRaw: "43.05〜87.67㎡", mgmtUnit: 222.2, repairUnit: 101.3, launchPrice: "3,898万〜8,998万円", launchUnit: 100.3, marketUnit: 100.3, priceStatus: "new", scope: "core", outlier: false, note: "新築販売中(91.4〜109.1万/㎡)", url: "https://www.ex-ms.com/outline/mc176.html" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/日勤/双层大堂/图书露台/派对室/洗衣房" },
+      { id: 76, name: "THE RESIDENCE 新鎌ケ谷 TERMINAL FRONT", pref: "千葉県", city: "鎌ケ谷市", ym: "2027-01予定", year: 2027, units: 190, cat: "slab", struct: "RC15階建・板状", mgmtRaw: "10,600〜16,500円", repairRaw: "9,400〜14,600円", areaRaw: "57.72〜89.57㎡", mgmtUnit: 183.9, repairUnit: 163.0, launchPrice: "4,800万〜9,990万円", launchUnit: 84.7, marketUnit: 84.7, priceStatus: "new", scope: "future", outlier: false, note: "2027年予定・新築完売引渡前", url: "https://manmani.net/?p=60166" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/日勤/业主沙龙派对室/客房/快递柜" },
+      { id: 77, name: "サンリヤン流山パークナード", pref: "千葉県", city: "流山市", ym: "2027-11予定", year: 2027, units: 186, cat: "slab", struct: "RC10階建・板状", mgmtRaw: "14,500〜18,900円", repairRaw: "7,470〜9,720円", areaRaw: "67.85〜88.58㎡", mgmtUnit: 213.6, repairUnit: 109.9, launchPrice: "4,400万〜7,900万円台", launchUnit: 68.5, marketUnit: 68.5, priceStatus: "new", scope: "future", outlier: false, note: "2027年予定・新築販売中", url: "https://suumo.jp/ms/shinchiku/chiba/sc_nagareyama/nc_67736865/property/" , bldgType: "板楼", amenityScore: 3.0, amenities: "外廊/日勤/主休息室/派对休息室/中庭花园" },
+      { id: 78, name: "パークホームズ流山おおたかの森ソライエ", pref: "千葉県", city: "流山市", ym: "2028-02予定", year: 2028, units: 161, cat: "slab", struct: "RC7階建・板状(3棟)", mgmtRaw: "21,870〜29,200円", repairRaw: "12,780〜17,060円", areaRaw: "71.02〜94.80㎡", mgmtUnit: 308.0, repairUnit: 180.0, launchPrice: "6,070万〜9,090万円", launchUnit: 90.8, marketUnit: 90.8, priceStatus: "new", scope: "future", outlier: false, note: "2028年予定・新築販売中", url: "https://manmani.net/?p=67077" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/日勤/双层大堂/咖啡厅/办公学习/儿童室" },
+      { id: 79, name: "ヴェレーナシティ木更津マリーナベイ", pref: "千葉県", city: "木更津市", ym: "2026-11", year: 2026, units: 147, cat: "slab", struct: "RC14階建・板状", mgmtRaw: "15,810〜18,920円", repairRaw: "9,080〜10,860円", areaRaw: "75.64〜90.52㎡", mgmtUnit: 209.0, repairUnit: 120.0, launchPrice: "3,868万〜6,898万円", launchUnit: 60.5, marketUnit: 74.0, priceStatus: "resale", scope: "ref", outlier: false, note: "参考枠(147戸)", url: "https://manmani.net/?p=58054" , bldgType: "板楼", amenityScore: 3.5, amenities: "外廊/日勤/业主沙龙/派对室/屋顶海景露台" }
+    ].map(d => {
+      const totalUnit = +(d.mgmtUnit + d.repairUnit).toFixed(1);
+      const gainPct = (d.launchUnit && d.marketUnit && d.priceStatus === "resale")
+        ? +(((d.marketUnit - d.launchUnit) / d.launchUnit) * 100).toFixed(1)
+        : null;
+      const annualFeeRatio = d.marketUnit
+        ? +((totalUnit * 12) / (d.marketUnit * 10000) * 100).toFixed(2)
+        : null;
+      return {
+        ...d,
+        totalUnit,
+        est70: Math.round(totalUnit * 70),
+        gainPct,
+        annualFeeRatio
+      };
+    });
+
+    // Official Tokyo Kantei 2022–2025 Benchmarks (70㎡ equivalent monthly JPY)
+    const KANTEI_DATA = [
+      { area: "首都圏全体", mgmt: [19548, 20358, 19858, 21691], repair: [7946, 8729, 9152, 10148] },
+      { area: "東京都", mgmt: [21716, 23028, 22846, 24343], repair: [8261, 9066, 9717, 10916] },
+      { area: "東京23区", mgmt: [22407, 24165, 23920, 24670], repair: [8422, 9273, 10014, 11008] },
+      { area: "神奈川県", mgmt: [17077, 15719, 18319, 18541], repair: [7891, 8427, 8358, 9189] },
+      { area: "埼玉県", mgmt: [16831, 16506, 15493, 18643], repair: [7373, 7589, 8627, 9359] },
+      { area: "千葉県", mgmt: [15310, 15633, 14788, 15747], repair: [6735, 8235, 8752, 8456] }
+    ];
+
+    const PREF_COLORS = {
+      "東京都": { bg: "rgba(37, 99, 235, 0.78)", border: "#1d4ed8", badge: "bg-blue-50 text-blue-700" },
+      "神奈川県": { bg: "rgba(16, 185, 129, 0.78)", border: "#047857", badge: "bg-emerald-50 text-emerald-700" },
+      "埼玉県": { bg: "rgba(245, 158, 11, 0.82)", border: "#b45309", badge: "bg-amber-50 text-amber-700" },
+      "千葉県": { bg: "rgba(139, 92, 246, 0.78)", border: "#6d28d9", badge: "bg-violet-50 text-violet-700" }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      tab: "overview",
+      pref: "ALL",
+      scope: "core",
+      year: "ALL",
+      type: "ALL",
+      amenity: "ALL",
+      agg: "median",
+      excludeOutliers: false,
+      search: "",
+      rankSortMetric: "total",
+      rankSortDir: "desc",
+      tableSortKey: "totalUnit",
+      tableSortDir: "desc"
+    };
+
+    let charts = { scatter: null, priceFee: null, pref: null, prefPrice: null, year: null, type: null, amenityFee: null, ranking: null };
+
+    // =========================================================================
+    // 3. MATH & FILTER HELPERS
+    // =========================================================================
+    function calcStat(arr, mode) {
+      const clean = (arr || []).filter(v => typeof v === "number" && !Number.isNaN(v));
+      if (clean.length === 0) return 0;
+      if (mode === "mean") {
+        return +(clean.reduce((s, v) => s + v, 0) / clean.length).toFixed(1);
+      }
+      const sorted = [...clean].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      const val = sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      return +val.toFixed(1);
+    }
+
+    function getFilteredData() {
+      const q = state.search.trim().toLowerCase();
+      return CONDOS.filter(d => {
+        if (state.scope === "core" && d.scope !== "core") return false;
+        if (state.pref !== "ALL" && d.pref !== state.pref) return false;
+        if (state.type !== "ALL" && d.cat !== state.type) return false;
+        if (state.amenity === "high" && d.amenityScore < 4.0) return false;
+        if (state.amenity === "mid" && (d.amenityScore < 3.0 || d.amenityScore >= 4.0)) return false;
+        if (state.amenity === "low" && d.amenityScore >= 3.0) return false;
+        if (state.excludeOutliers && d.outlier) return false;
+        if (state.year !== "ALL") {
+          if (state.year === "2027+") {
+            if (d.year < 2027) return false;
+          } else if (String(d.year) !== state.year) {
+            return false;
+          }
+        }
+        if (q) {
+          const hay = `${d.name} ${d.bldgType} ${d.amenities} ${d.pref} ${d.city} ${d.struct} ${d.note} ${d.launchPrice}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function fmtNum(n) {
+      return Number(n).toLocaleString("ja-JP");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    // =========================================================================
+    // 4. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderKPIs(data) {
+      const count = data.length;
+      document.getElementById("kpiCount").textContent = count;
+      document.getElementById("tabTableCount").textContent = count;
+      document.getElementById("tableCountBadge").textContent = `共 ${count} 件`;
+
+      const counts = { "東京都": 0, "神奈川県": 0, "埼玉県": 0, "千葉県": 0 };
+      data.forEach(d => { if (counts[d.pref] !== undefined) counts[d.pref]++; });
+      document.getElementById("kpiBreakdown").textContent =
+        `东 ${counts["東京都"]} / 神 ${counts["神奈川県"]} / 埼 ${counts["埼玉県"]} / 千 ${counts["千葉県"]}`;
+
+      const badgeText = state.agg === "median" ? "中位数" : "平均值";
+      ["kpiAggBadge1", "kpiAggBadge2", "kpiAggBadge3", "kpiAggBadge4"].forEach(id => {
+        document.getElementById(id).textContent = badgeText;
+      });
+
+      if (count === 0) {
+        ["kpiMgmt", "kpiRepair", "kpiTotal", "kpiMarketPrice"].forEach(id => document.getElementById(id).textContent = "0");
+        ["kpiMgmtSub", "kpiRepairSub", "kpiTotalSub", "kpiLaunchPriceSub"].forEach(id => document.getElementById(id).textContent = "无匹配数据");
+        return;
+      }
+
+      const mgmt = calcStat(data.map(d => d.mgmtUnit), state.agg);
+      const repair = calcStat(data.map(d => d.repairUnit), state.agg);
+      const total = calcStat(data.map(d => d.totalUnit), state.agg);
+      const marketP = calcStat(data.map(d => d.marketUnit), state.agg);
+      const launchP = calcStat(data.map(d => d.launchUnit), state.agg);
+
+      document.getElementById("kpiMgmt").textContent = mgmt.toFixed(1);
+      document.getElementById("kpiMgmtSub").textContent = `70㎡折算: ${fmtNum(Math.round(mgmt * 70))} 円/月`;
+      document.getElementById("kpiRepair").textContent = repair.toFixed(1);
+      document.getElementById("kpiRepairSub").textContent = `70㎡折算: ${fmtNum(Math.round(repair * 70))} 円/月`;
+      document.getElementById("kpiTotal").textContent = total.toFixed(1);
+      document.getElementById("kpiTotalSub").textContent = `70㎡折算: ${fmtNum(Math.round(total * 70))} 円/月`;
+      document.getElementById("kpiMarketPrice").textContent = marketP ? marketP.toFixed(1) : "-";
+      document.getElementById("kpiLaunchPriceSub").textContent = `开盘均价: ${launchP ? launchP.toFixed(1) : "-"} 万円/㎡`;
+    }
+
+    function renderOverviewCharts(data) {
+      const prefs = ["東京都", "神奈川県", "埼玉県", "千葉県"];
+
+      // 1. Scatter Chart (Mgmt vs Repair)
+      const scatterDatasets = prefs.map(p => ({
+        label: p,
+        data: data.filter(d => d.pref === p).map(d => ({ x: d.mgmtUnit, y: d.repairUnit, raw: d })),
+        backgroundColor: PREF_COLORS[p].bg,
+        borderColor: PREF_COLORS[p].border,
+        borderWidth: 1.2,
+        pointRadius: 5.5,
+        pointHoverRadius: 8
+      })).filter(ds => ds.data.length > 0);
+
+      if (charts.scatter) charts.scatter.destroy();
+      charts.scatter = new Chart(document.getElementById("scatterChart"), {
+        type: "scatter",
+        data: { datasets: scatterDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const r = ctx.raw.raw;
+                  const mp = r.marketUnit ? `${r.marketUnit}万円/㎡` : "未流通";
+                  const lp = r.launchUnit ? `${r.launchUnit}万円/㎡` : "非公開";
+                  return [
+                    `${r.name} (${r.pref}・${r.city})`,
+                    `类型: ${r.bldgType} | 公区评分: ★${r.amenityScore.toFixed(1)} | 竣工: ${r.ym} | ${r.units}户`,
+                    `公区: ${r.amenities}`,
+                    `管理费: ${r.mgmtUnit} 円/㎡ | 修缮金: ${r.repairUnit} 円/㎡`,
+                    `开盘价: ${r.launchPrice} (均价 ${lp})`,
+                    `市售均价: ${mp}${r.gainPct !== null ? ` (较开盘 ${r.gainPct >= 0 ? "+" : ""}${r.gainPct}%)` : ""}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: "管理费单价 (円/㎡)", font: { size: 11, weight: "bold" } }, grid: { color: "#f1f5f9" } },
+            y: { title: { display: true, text: "修缮积立金单价 (円/㎡)", font: { size: 11, weight: "bold" } }, grid: { color: "#f1f5f9" } }
+          }
+        }
+      });
+
+      // 2. Price vs Total Fee Scatter Chart
+      const priceFeeDatasets = prefs.map(p => ({
+        label: p,
+        data: data.filter(d => d.pref === p && d.marketUnit !== null).map(d => ({ x: d.marketUnit, y: d.totalUnit, raw: d })),
+        backgroundColor: PREF_COLORS[p].bg,
+        borderColor: PREF_COLORS[p].border,
+        borderWidth: 1.2,
+        pointRadius: 5.5,
+        pointHoverRadius: 8
+      })).filter(ds => ds.data.length > 0);
+
+      if (charts.priceFee) charts.priceFee.destroy();
+      charts.priceFee = new Chart(document.getElementById("priceFeeChart"), {
+        type: "scatter",
+        data: { datasets: priceFeeDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const r = ctx.raw.raw;
+                  return [
+                    `${r.name} (${r.pref}・${r.city})`,
+                    `类型: ${r.bldgType} | 公区评分: ★${r.amenityScore.toFixed(1)} (${r.amenities})`,
+                    `市售均价: ${r.marketUnit} 万円/㎡ | 开盘均价: ${r.launchUnit ?? "非公開"} 万円/㎡`,
+                    `维持费合计: ${r.totalUnit} 円/㎡ (管${r.mgmtUnit} + 修${r.repairUnit})`,
+                    `年维持费占房价: ${r.annualFeeRatio !== null ? r.annualFeeRatio.toFixed(2) + "%" : "-"}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: "市售每平米均价 (万円/㎡)", font: { size: 11, weight: "bold" } }, grid: { color: "#f1f5f9" } },
+            y: { title: { display: true, text: "维持费合计单价 (円/㎡)", font: { size: 11, weight: "bold" } }, grid: { color: "#f1f5f9" } }
+          }
+        }
+      });
+
+      // 3. Prefecture Comparison Chart (Fees)
+      const prefMgmt = prefs.map(p => calcStat(data.filter(d => d.pref === p).map(d => d.mgmtUnit), state.agg));
+      const prefRepair = prefs.map(p => calcStat(data.filter(d => d.pref === p).map(d => d.repairUnit), state.agg));
+      const prefTotal = prefs.map(p => calcStat(data.filter(d => d.pref === p).map(d => d.totalUnit), state.agg));
+
+      if (charts.pref) charts.pref.destroy();
+      charts.pref = new Chart(document.getElementById("prefChart"), {
+        type: "bar",
+        data: {
+          labels: prefs,
+          datasets: [
+            { label: "管理费 (円/㎡)", data: prefMgmt, backgroundColor: "#3b82f6", borderRadius: 6 },
+            { label: "修缮积立金 (円/㎡)", data: prefRepair, backgroundColor: "#10b981", borderRadius: 6 },
+            { label: "合计 (円/㎡)", data: prefTotal, backgroundColor: "#6366f1", borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: { callbacks: { afterLabel: (ctx) => `70㎡折算: ${fmtNum(Math.round(ctx.parsed.y * 70))} 円/月` } }
+          },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "円/㎡", font: { size: 11 } }, grid: { color: "#f1f5f9" } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 4. Prefecture Launch vs Market Price Chart
+      const prefLaunch = prefs.map(p => calcStat(data.filter(d => d.pref === p).map(d => d.launchUnit), state.agg));
+      const prefMarket = prefs.map(p => calcStat(data.filter(d => d.pref === p).map(d => d.marketUnit), state.agg));
+
+      if (charts.prefPrice) charts.prefPrice.destroy();
+      charts.prefPrice = new Chart(document.getElementById("prefPriceChart"), {
+        type: "bar",
+        data: {
+          labels: prefs,
+          datasets: [
+            { label: "开盘每平米均价 (万円/㎡)", data: prefLaunch, backgroundColor: "#94a3b8", borderRadius: 6 },
+            { label: "当前市售均价 (万円/㎡)", data: prefMarket, backgroundColor: "#f59e0b", borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: { callbacks: { afterLabel: (ctx) => `70㎡折算总价: ${fmtNum(Math.round(ctx.parsed.y * 70))} 万円` } }
+          },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "万円/㎡", font: { size: 11 } }, grid: { color: "#f1f5f9" } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 5. Year Trend Chart
+      const yearBuckets = state.scope === "all"
+        ? ["2022", "2023", "2024", "2025", "2026", "2027+"]
+        : ["2022", "2023", "2024", "2025", "2026"];
+      const getYearSlice = (yb) => data.filter(d => yb === "2027+" ? d.year >= 2027 : String(d.year) === yb);
+      const yrMgmt = yearBuckets.map(yb => { const s = getYearSlice(yb); return s.length ? calcStat(s.map(d => d.mgmtUnit), state.agg) : null; });
+      const yrRepair = yearBuckets.map(yb => { const s = getYearSlice(yb); return s.length ? calcStat(s.map(d => d.repairUnit), state.agg) : null; });
+      const kanteiMgmt = [279.3, 290.8, 283.7, 309.9, null, null].slice(0, yearBuckets.length);
+      const kanteiRepair = [113.5, 124.7, 130.7, 145.0, null, null].slice(0, yearBuckets.length);
+
+      if (charts.year) charts.year.destroy();
+      charts.year = new Chart(document.getElementById("yearChart"), {
+        type: "line",
+        data: {
+          labels: yearBuckets.map(y => y === "2027+" ? "2027–28予定" : `${y}年`),
+          datasets: [
+            { label: "样本管理费", data: yrMgmt, borderColor: "#2563eb", backgroundColor: "#2563eb", tension: 0.25, borderWidth: 2.5, pointRadius: 4, spanGaps: true },
+            { label: "样本修缮金", data: yrRepair, borderColor: "#10b981", backgroundColor: "#10b981", tension: 0.25, borderWidth: 2.5, pointRadius: 4, spanGaps: true },
+            { label: "Kantei官方管理费(全规模)", data: kanteiMgmt, borderColor: "#93c5fd", borderDash: [6, 4], tension: 0.2, borderWidth: 2, pointRadius: 3 },
+            { label: "Kantei官方修缮金(全规模)", data: kanteiRepair, borderColor: "#6ee7b7", borderDash: [6, 4], tension: 0.2, borderWidth: 2, pointRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "円/㎡", font: { size: 11 } }, grid: { color: "#f1f5f9" } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 6. Building Type Comparison Chart
+      const slabs = data.filter(d => d.cat === "slab");
+      const towers = data.filter(d => d.cat === "tower");
+      const typeLabels = [`板楼・<20层 (${slabs.length}件)`, `塔楼・≥20层 (${towers.length}件)`];
+
+      if (charts.type) charts.type.destroy();
+      charts.type = new Chart(document.getElementById("typeChart"), {
+        type: "bar",
+        data: {
+          labels: typeLabels,
+          datasets: [
+            { label: "管理费 (円/㎡)", data: [calcStat(slabs.map(d => d.mgmtUnit), state.agg), calcStat(towers.map(d => d.mgmtUnit), state.agg)], backgroundColor: "#3b82f6", borderRadius: 6 },
+            { label: "修缮积立金 (円/㎡)", data: [calcStat(slabs.map(d => d.repairUnit), state.agg), calcStat(towers.map(d => d.repairUnit), state.agg)], backgroundColor: "#10b981", borderRadius: 6 },
+            { label: "合计 (円/㎡)", data: [calcStat(slabs.map(d => d.totalUnit), state.agg), calcStat(towers.map(d => d.totalUnit), state.agg)], backgroundColor: "#6366f1", borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: { callbacks: { afterLabel: (ctx) => `70㎡折算: ${fmtNum(Math.round(ctx.parsed.y * 70))} 円/月` } }
+          },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "円/㎡", font: { size: 11 } }, grid: { color: "#f1f5f9" } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 7. Amenity Score vs Total Fee Scatter Chart
+      const amenityDatasets = [
+        {
+          label: "板楼 (<20层)",
+          data: slabs.map(d => ({ x: d.amenityScore, y: d.totalUnit, raw: d })),
+          backgroundColor: "rgba(37, 99, 235, 0.72)",
+          borderColor: "#1d4ed8",
+          borderWidth: 1.2,
+          pointStyle: "circle",
+          pointRadius: 6,
+          pointHoverRadius: 8.5
+        },
+        {
+          label: "塔楼 (≥20层)",
+          data: towers.map(d => ({ x: d.amenityScore, y: d.totalUnit, raw: d })),
+          backgroundColor: "rgba(124, 58, 237, 0.85)",
+          borderColor: "#5b21b6",
+          borderWidth: 1.5,
+          pointStyle: "triangle",
+          pointRadius: 7.5,
+          pointHoverRadius: 10
+        }
+      ].filter(ds => ds.data.length > 0);
+
+      if (charts.amenityFee) charts.amenityFee.destroy();
+      charts.amenityFee = new Chart(document.getElementById("amenityFeeChart"), {
+        type: "scatter",
+        data: { datasets: amenityDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { usePointStyle: true, boxWidth: 10, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const r = ctx.raw.raw;
+                  return [
+                    `${r.name} [${r.bldgType}・${r.pref}]`,
+                    `公区豪华度: ★${r.amenityScore.toFixed(1)} / 5.0`,
+                    `公区配置: ${r.amenities}`,
+                    `维持费合计: ${r.totalUnit} 円/㎡ (管${r.mgmtUnit} + 修${r.repairUnit})`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              min: 1.0,
+              max: 5.5,
+              ticks: { stepSize: 0.5, callback: v => v <= 5 ? `★${v.toFixed(1)}` : "" },
+              title: { display: true, text: "公区豪华度评分 (5分制)", font: { size: 11, weight: "bold" } },
+              grid: { color: "#f1f5f9" }
+            },
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: "维持费合计单价 (円/㎡)", font: { size: 11, weight: "bold" } },
+              grid: { color: "#f1f5f9" }
+            }
+          }
+        }
+      });
+    }
+
+    function renderRankingChart(data) {
+      const keyMap = { total: "totalUnit", mgmt: "mgmtUnit", repair: "repairUnit", marketUnit: "marketUnit", launchUnit: "launchUnit", amenityScore: "amenityScore" };
+      const key = keyMap[state.rankSortMetric] || "totalUnit";
+      const sorted = [...data].sort((a, b) => {
+        const va = a[key] ?? -1, vb = b[key] ?? -1;
+        return state.rankSortDir === "desc" ? vb - va : va - vb;
+      });
+
+      const wrap = document.getElementById("rankingCanvasWrap");
+      wrap.style.height = `${Math.max(320, sorted.length * 28 + 60)}px`;
+
+      const isPriceMetric = (key === "marketUnit" || key === "launchUnit");
+      const isAmenityMetric = (key === "amenityScore");
+
+      if (charts.ranking) charts.ranking.destroy();
+      charts.ranking = new Chart(document.getElementById("rankingChart"), {
+        type: "bar",
+        data: {
+          labels: sorted.map(d => `${d.name} [${d.bldgType}・★${d.amenityScore.toFixed(1)}・${d.pref.slice(0, 2)}]`),
+          datasets: isAmenityMetric
+            ? [
+                { label: "公区豪华度评分 (5分制)", data: sorted.map(d => d.amenityScore), backgroundColor: sorted.map(d => d.cat === "tower" ? "#7c3aed" : "#2563eb"), borderRadius: 4 }
+              ]
+            : isPriceMetric
+            ? [
+                { label: "开盘每平米均价 (万円/㎡)", data: sorted.map(d => d.launchUnit ?? 0), backgroundColor: "#94a3b8", borderRadius: 3 },
+                { label: "当前市售均价 (万円/㎡)", data: sorted.map(d => d.marketUnit ?? 0), backgroundColor: "#f59e0b", borderRadius: 3 }
+              ]
+            : [
+                { label: "管理费 (円/㎡)", data: sorted.map(d => d.mgmtUnit), backgroundColor: "#3b82f6", borderRadius: 3 },
+                { label: "修缮积立金 (円/㎡)", data: sorted.map(d => d.repairUnit), backgroundColor: "#10b981", borderRadius: 3 }
+              ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                afterBody: (items) => {
+                  const r = sorted[items[0].dataIndex];
+                  return [
+                    `类型: ${r.bldgType} | 公区评分: ★${r.amenityScore.toFixed(1)} (${r.amenities})`,
+                    `开盘价: ${r.launchPrice} (均价 ${r.launchUnit ?? "非公開"} 万円/㎡)`,
+                    `市售均价: ${r.marketUnit ?? "未流通"} 万円/㎡ | 维持费合计: ${r.totalUnit} 円/㎡`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: !isPriceMetric && !isAmenityMetric, max: isAmenityMetric ? 5 : undefined, title: { display: true, text: isAmenityMetric ? "公区豪华度评分 (5分制)" : isPriceMetric ? "万円/㎡" : "円/㎡（管理费 + 修缮积立金）" }, grid: { color: "#f1f5f9" } },
+            y: { stacked: !isPriceMetric && !isAmenityMetric, ticks: { font: { size: 11 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderTable(data) {
+      const tbody = document.getElementById("dataTableBody");
+      const sorted = [...data].sort((a, b) => {
+        const k = state.tableSortKey;
+        const va = a[k], vb = b[k];
+        if (va === null && vb === null) return 0;
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        if (typeof va === "number" && typeof vb === "number") {
+          return state.tableSortDir === "desc" ? vb - va : va - vb;
+        }
+        return state.tableSortDir === "desc"
+          ? String(vb).localeCompare(String(va), "ja")
+          : String(va).localeCompare(String(vb), "ja");
+      });
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="15" class="px-4 py-10 text-center text-slate-400">没有符合当前筛选条件的楼盘，请放宽筛选条件。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sorted.map((d, idx) => {
+        const prefCls = PREF_COLORS[d.pref]?.badge || "bg-slate-100 text-slate-700";
+        const tags = [];
+        if (d.scope === "future") tags.push(`<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-medium">予定</span>`);
+        if (d.scope === "ref") tags.push(`<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium">参考戸数</span>`);
+        if (d.outlier) tags.push(`<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-medium">特例</span>`);
+        const noteHtml = d.note ? `<div class="text-[10px] text-slate-400 mt-0.5">${d.note}</div>` : "";
+
+        const launchUnitHtml = d.launchUnit !== null ? `<span class="font-medium text-slate-700">${d.launchUnit.toFixed(1)}</span><span class="text-[10px] text-slate-400"> 万</span>` : `<span class="text-slate-400">非公開</span>`;
+        let marketSub = "";
+        if (d.priceStatus === "new") {
+          marketSub = `<div class="text-[10px] text-sky-600">新筑在售</div>`;
+        } else if (d.gainPct !== null) {
+          const cls = d.gainPct >= 0 ? "text-emerald-600" : "text-rose-600";
+          marketSub = `<div class="text-[10px] font-medium ${cls}">${d.gainPct >= 0 ? "+" : ""}${d.gainPct}%</div>`;
+        } else if (d.priceStatus === "soldout") {
+          marketSub = `<div class="text-[10px] text-slate-400">暂无中古</div>`;
+        }
+        const marketUnitHtml = d.marketUnit !== null
+          ? `<div class="font-semibold text-amber-700">${d.marketUnit.toFixed(1)}<span class="text-[10px] font-normal text-slate-400"> 万</span></div>${marketSub}`
+          : `<span class="text-slate-400">未流通</span>${marketSub}`;
+
+        const typeBadgeCls = d.bldgType === "塔楼"
+          ? "bg-violet-100 text-violet-800 border border-violet-200"
+          : "bg-slate-100 text-slate-700 border border-slate-200";
+        const scoreCls = d.amenityScore >= 4.5
+          ? "bg-violet-50 text-violet-700 border-violet-200"
+          : d.amenityScore >= 4.0
+          ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+          : d.amenityScore >= 3.0
+          ? "bg-blue-50 text-blue-700 border-blue-200"
+          : "bg-slate-50 text-slate-600 border-slate-200";
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-3 py-2.5 text-center whitespace-nowrap font-semibold text-slate-500">${idx + 1}</td>
+            <td class="px-3 py-2.5 font-medium text-slate-900">
+              <div class="flex items-center gap-1 flex-wrap">${d.name} ${tags.join("")}</div>
+              <div class="text-[10px] text-slate-400">${d.struct} · ${d.areaRaw}</div>
+              ${noteHtml}
+            </td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${typeBadgeCls}">${d.bldgType}</span>
+            </td>
+            <td class="px-3 py-2.5 max-w-[210px]">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded border text-[11px] font-bold ${scoreCls}">★ ${d.amenityScore.toFixed(1)}</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-0.5 leading-snug">${d.amenities}</div>
+            </td>
+            <td class="px-3 py-2.5 whitespace-nowrap">
+              <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium ${prefCls} mr-1">${d.pref}</span>
+              <span class="text-slate-600">${d.city}</span>
+            </td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-700">${d.ym}</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap font-medium text-slate-800">${d.units}戸</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-700">${d.launchPrice}</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">${launchUnitHtml}</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">${marketUnitHtml}</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">
+              <div class="font-semibold text-blue-700">${d.mgmtUnit.toFixed(1)}</div>
+              <div class="text-[10px] text-slate-400">${d.mgmtRaw}</div>
+            </td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">
+              <div class="font-semibold text-emerald-700">${d.repairUnit.toFixed(1)}</div>
+              <div class="text-[10px] text-slate-400">${d.repairRaw}</div>
+            </td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">
+              <div class="font-bold text-indigo-700">${d.totalUnit.toFixed(1)}</div>
+              <div class="text-[10px] text-slate-400">70㎡:${fmtNum(d.est70)}円</div>
+            </td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap font-medium text-slate-700">
+              ${d.annualFeeRatio !== null ? d.annualFeeRatio.toFixed(2) + "%" : "-"}
+            </td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap">
+              <a href="${d.url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 hover:underline font-medium">查看↗</a>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderBenchmarksTable() {
+      const tbody = document.getElementById("kanteiTableBody");
+      tbody.innerHTML = KANTEI_DATA.map(row => {
+        const totals = row.mgmt.map((m, i) => m + row.repair[i]);
+        const uMgmt = (row.mgmt[3] / 70).toFixed(1);
+        const uRep = (row.repair[3] / 70).toFixed(1);
+        const uTot = (totals[3] / 70).toFixed(1);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td rowspan="3" class="px-3 py-2 font-semibold text-slate-900 border-r border-slate-100 align-middle">${row.area}</td>
+            <td class="px-3 py-1.5 text-blue-700 font-medium">管理费</td>
+            ${row.mgmt.map(v => `<td class="px-3 py-1.5 text-right">${fmtNum(v)}円</td>`).join("")}
+            <td class="px-3 py-1.5 text-right font-semibold text-blue-700">${uMgmt}円/㎡</td>
+          </tr>
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-1.5 text-emerald-700 font-medium">修缮积立金</td>
+            ${row.repair.map(v => `<td class="px-3 py-1.5 text-right">${fmtNum(v)}円</td>`).join("")}
+            <td class="px-3 py-1.5 text-right font-semibold text-emerald-700">${uRep}円/㎡</td>
+          </tr>
+          <tr class="bg-slate-50/70 font-semibold border-b border-slate-200">
+            <td class="px-3 py-1.5 text-slate-800">合计</td>
+            ${totals.map(v => `<td class="px-3 py-1.5 text-right text-slate-900">${fmtNum(v)}円</td>`).join("")}
+            <td class="px-3 py-1.5 text-right text-indigo-700">${uTot}円/㎡</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function updateAll() {
+      const data = getFilteredData();
+      renderKPIs(data);
+      if (state.tab === "overview") renderOverviewCharts(data);
+      if (state.tab === "ranking") renderRankingChart(data);
+      if (state.tab === "table") renderTable(data);
+    }
+
+    function exportCSV() {
+      const raw = getFilteredData();
+      if (raw.length === 0) {
+        showToast("当前无数据可导出");
+        return;
+      }
+      const data = [...raw].sort((a, b) => {
+        const k = state.tableSortKey;
+        const va = a[k], vb = b[k];
+        if (va === null && vb === null) return 0;
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        if (typeof va === "number" && typeof vb === "number") {
+          return state.tableSortDir === "desc" ? vb - va : va - vb;
+        }
+        return state.tableSortDir === "desc"
+          ? String(vb).localeCompare(String(va), "ja")
+          : String(va).localeCompare(String(vb), "ja");
+      });
+      const headers = [
+        "序号", "楼盘名", "公寓类型", "公区豪华度评分(5分制)", "主要公区设施", "都县", "市区町村", "竣工年月", "总户数", "建筑结构", "对应面积",
+        "开盘价格带", "开盘㎡均价(万円/㎡)", "市售㎡均价(万円/㎡)", "开盘至今涨幅(%)",
+        "管理费月额", "修缮金月额", "管理费㎡单价(円/㎡)", "修缮金㎡单价(円/㎡)",
+        "合计㎡单价(円/㎡)", "70㎡折算月额(円)", "年维持费占房价(%)", "样本分类", "备注", "出处URL"
+      ];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = data.map((d, idx) => [
+        idx + 1, d.name, d.bldgType, d.amenityScore.toFixed(1), d.amenities, d.pref, d.city, d.ym, d.units, d.struct, d.areaRaw,
+        d.launchPrice, d.launchUnit ?? "", d.marketUnit ?? "", d.gainPct ?? "",
+        d.mgmtRaw, d.repairRaw, d.mgmtUnit, d.repairUnit,
+        d.totalUnit, d.est70, d.annualFeeRatio ?? "", d.scope, d.note, d.url
+      ].map(esc).join(","));
+      const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `shutoken_condo_fees_prices_${state.scope}_${data.length}items.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已导出 ${data.length} 条记录（含开盘价与市售均价）的 CSV 文件`);
+    }
+
+    // =========================================================================
+    // 5. EVENT BINDINGS
+    // =========================================================================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.tab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          const active = b.dataset.tab === state.tab;
+          b.classList.toggle("active", active);
+          b.classList.toggle("bg-white", !active);
+          b.classList.toggle("text-slate-700", !active);
+        });
+        ["overview", "ranking", "table", "benchmarks"].forEach(id => {
+          document.getElementById(`panel-${id}`).classList.toggle("hidden", id !== state.tab);
+        });
+        updateAll();
+      });
+    });
+
+    document.querySelectorAll(".pref-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.pref = btn.dataset.pref;
+        document.querySelectorAll(".pref-btn").forEach(b => {
+          const active = b.dataset.pref === state.pref;
+          b.classList.toggle("active", active);
+          b.classList.toggle("bg-white", !active);
+          b.classList.toggle("text-slate-700", !active);
+        });
+        updateAll();
+      });
+    });
+
+    document.getElementById("scopeSelect").addEventListener("change", e => { state.scope = e.target.value; updateAll(); });
+    document.getElementById("yearSelect").addEventListener("change", e => { state.year = e.target.value; updateAll(); });
+    document.getElementById("typeSelect").addEventListener("change", e => { state.type = e.target.value; updateAll(); });
+    document.getElementById("amenitySelect").addEventListener("change", e => { state.amenity = e.target.value; updateAll(); });
+    document.getElementById("aggSelect").addEventListener("change", e => { state.agg = e.target.value; updateAll(); });
+    document.getElementById("excludeOutliers").addEventListener("change", e => { state.excludeOutliers = e.target.checked; updateAll(); });
+    document.getElementById("searchInput").addEventListener("input", e => { state.search = e.target.value; updateAll(); });
+    document.getElementById("rankSortMetric").addEventListener("change", e => { state.rankSortMetric = e.target.value; updateAll(); });
+    document.getElementById("rankSortDir").addEventListener("change", e => { state.rankSortDir = e.target.value; updateAll(); });
+    document.getElementById("btnExportCsv").addEventListener("click", exportCSV);
+
+    document.getElementById("btnResetFilters").addEventListener("click", () => {
+      state.pref = "ALL";
+      state.scope = "core";
+      state.year = "ALL";
+      state.type = "ALL";
+      state.amenity = "ALL";
+      state.agg = "median";
+      state.excludeOutliers = false;
+      state.search = "";
+      document.getElementById("scopeSelect").value = "core";
+      document.getElementById("yearSelect").value = "ALL";
+      document.getElementById("typeSelect").value = "ALL";
+      document.getElementById("amenitySelect").value = "ALL";
+      document.getElementById("aggSelect").value = "median";
+      document.getElementById("excludeOutliers").checked = false;
+      document.getElementById("searchInput").value = "";
+      document.querySelectorAll(".pref-btn").forEach(b => {
+        const active = b.dataset.pref === "ALL";
+        b.classList.toggle("active", active);
+        b.classList.toggle("bg-white", !active);
+        b.classList.toggle("text-slate-700", !active);
+      });
+      updateAll();
+      showToast("已重置全部筛选条件");
+    });
+
+    document.querySelectorAll("th.sortable").forEach(th => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.sort;
+        if (state.tableSortKey === key) {
+          state.tableSortDir = state.tableSortDir === "desc" ? "asc" : "desc";
+        } else {
+          state.tableSortKey = key;
+          state.tableSortDir = "desc";
+        }
+        renderTable(getFilteredData());
+      });
+    });
+
+    // Initial render
+    renderBenchmarksTable();
+    updateAll();
+  </script>
+</body>
+</html>
